@@ -2,18 +2,40 @@ mod tdlib;
 
 use eframe::egui;
 
+use serde_json::json;
+use tdlib::TelegramBridge;
+
 struct OnixGramApp {
     phone_number: String,
     auth_code: String,
     status_log: String,
+    bridge: Option<TelegramBridge>,
+    // Вставь сюда свои ключи с сайта my.telegram.org!
+    api_id: i32,
+    api_hash: String,
 }
 
 impl Default for OnixGramApp {
     fn default() -> Self {
+        let bridge = match TelegramBridge::start() {
+            Ok(b) => Some(b),
+            Err(e) => {
+                eprintln!("Ошибка запуска TDLib: {}", e);
+                None
+            }
+        };
+
         Self {
             phone_number: String::new(),
             auth_code: String::new(),
-            status_log: "Добро пожаловать в OnixGram (Rust core)".to_string(),
+            status_log: if bridge.is_some() {
+                "Движок TDLib запущен!".to_string()
+            } else {
+                "Не найден libtdjson.so! Положи библиотеку рядом.".to_string()
+            },
+            bridge,
+            api_id: 0, // <-- Впиши свой api_id сюда
+            api_hash: "ТВОЙ_API_HASH".to_string(), // <-- Впиши свой api_hash сюда
         }
     }
 }
@@ -40,15 +62,57 @@ impl eframe::App for OnixGramApp {
             ui.separator();
             ui.add_space(15.0);
 
+            // Вычитываем все входящие ответы от Telegram
+            if let Some(bridge) = &self.bridge {
+                while let Ok(event) = bridge.rx_event.try_recv() {
+                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&event) {
+                        let event_type = v["@type"].as_str().unwrap_or("");
+                        
+                        // Telegram ждет параметры приложения? Отправляем!
+                        if event_type == "updateAuthorizationState" {
+                            let state = v["authorization_state"]["@type"].as_str().unwrap_or("");
+                            if state == "authorizationStateWaitTdlibParameters" {
+                                let init_params = json!({
+                                    "@type": "setTdlibParameters",
+                                    "database_directory": "tdlib_db",
+                                    "use_message_database": true,
+                                    "use_secret_chats": false,
+                                    "api_id": self.api_id,
+                                    "api_hash": self.api_hash,
+                                    "system_language_code": "ru",
+                                    "device_model": "Desktop PC",
+                                    "application_version": "0.1.0"
+                                });
+                                let _ = bridge.tx_cmd.send(init_params.to_string());
+                                self.status_log = "Параметры отправлены, ждем телефон...".to_string();
+                            } else if state == "authorizationStateWaitPhoneNumber" {
+                                self.status_log = "Готов к вводу номера телефона".to_string();
+                            } else if state == "authorizationStateWaitCode" {
+                                self.status_log = "Код выслан в твой Telegram!".to_string();
+                            } else if state == "authorizationStateReady" {
+                                self.status_log = "Успешная авторизация! Добро пожаловать!".to_string();
+                            }
+                        }
+                    }
+                }
+            }
+
             ui.label("Номер телефона (с кодом страны):");
-            let phone_input = ui.add_sized(
+            ui.add_sized(
                 [ui.available_width(), 32.0],
                 egui::TextEdit::singleline(&mut self.phone_number).hint_text("+79991234567"),
             );
 
             ui.add_space(8.0);
             if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Получить код подтверждения")).clicked() {
-                self.status_log = format!("Запрос кода для {}", self.phone_number);
+                if let Some(bridge) = &self.bridge {
+                    let req = json!({
+                        "@type": "setAuthenticationPhoneNumber",
+                        "phone_number": self.phone_number
+                    });
+                    let _ = bridge.tx_cmd.send(req.to_string());
+                    self.status_log = format!("Отправлен номер {}", self.phone_number);
+                }
             }
 
             ui.add_space(20.0);
@@ -60,7 +124,14 @@ impl eframe::App for OnixGramApp {
 
             ui.add_space(8.0);
             if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Войти в аккаунт")).clicked() {
-                self.status_log = "Отправка кода авторизации...".to_string();
+                if let Some(bridge) = &self.bridge {
+                    let req = json!({
+                        "@type": "checkAuthenticationCode",
+                        "code": self.auth_code
+                    });
+                    let _ = bridge.tx_cmd.send(req.to_string());
+                    self.status_log = "Проверка кода...".to_string();
+                }
             }
 
             ui.add_space(20.0);
@@ -69,6 +140,9 @@ impl eframe::App for OnixGramApp {
 
             ui.label(egui::RichText::new(format!("Статус: {}", self.status_log)).weak().size(12.0));
         });
+
+        // Заставляем UI постоянно перерисовываться, чтобы не пропускать ответы
+        ctx.request_repaint();
     }
 }
 
