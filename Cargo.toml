@@ -1,0 +1,19 @@
+[package]
+name = "onixgram"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+# GUI фреймворк: легкий и ультра-быстрый
+eframe = "0.27"
+
+# Работа с JSON для общения с TDLib
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Асинхронщина и каналы связи между TDLib и GUI
+tokio = { version = "1.38", features = ["full"] }
+crossbeam-channel = "0.5"
+
+# Динамическая загрузка библиотеки TDLib C-API
+libloading = "0.8"
