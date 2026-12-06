@@ -20,27 +20,54 @@ impl Default for OnixGramApp {
 
 impl eframe::App for OnixGramApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Наводим сочный современный стиль
+        let mut visuals = egui::Visuals::dark();
+        visuals.window_rounding = 12.0.into();
+        visuals.widgets.noninteractive.rounding = 8.0.into();
+        visuals.widgets.inactive.rounding = 8.0.into();
+        visuals.widgets.hovered.rounding = 8.0.into();
+        visuals.widgets.active.rounding = 8.0.into();
+        ctx.set_visuals(visuals);
+
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("OnixGram 🦀");
+            ui.vertical_centered(|ui| {
+                ui.add_space(20.0);
+                ui.heading(egui::RichText::new("OnixGram").size(24.0).strong());
+                ui.label(egui::RichText::new("Чистый клиент без цензуры и рекламы").weak());
+            });
+
+            ui.add_space(20.0);
             ui.separator();
+            ui.add_space(15.0);
 
-            ui.label("Номер телефона:");
-            ui.text_edit_singleline(&mut self.phone_number);
+            ui.label("Номер телефона (с кодом страны):");
+            let phone_input = ui.add_sized(
+                [ui.available_width(), 32.0],
+                egui::TextEdit::singleline(&mut self.phone_number).hint_text("+79991234567"),
+            );
 
-            if ui.button("Получить код").clicked() {
-                self.status_log = format!("Отправляем запрос для {}", self.phone_number);
+            ui.add_space(8.0);
+            if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Получить код подтверждения")).clicked() {
+                self.status_log = format!("Запрос кода для {}", self.phone_number);
             }
 
+            ui.add_space(20.0);
+            ui.label("Код из Telegram:");
+            ui.add_sized(
+                [ui.available_width(), 32.0],
+                egui::TextEdit::singleline(&mut self.auth_code).hint_text("12345"),
+            );
+
+            ui.add_space(8.0);
+            if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Войти в аккаунт")).clicked() {
+                self.status_log = "Отправка кода авторизации...".to_string();
+            }
+
+            ui.add_space(20.0);
+            ui.separator();
             ui.add_space(10.0);
-            ui.label("Код подтверждения:");
-            ui.text_edit_singleline(&mut self.auth_code);
 
-            if ui.button("Войти").clicked() {
-                self.status_log = "Авторизация...".to_string();
-            }
-
-            ui.separator();
-            ui.label(format!("Лог: {}", self.status_log));
+            ui.label(egui::RichText::new(format!("Статус: {}", self.status_log)).weak().size(12.0));
         });
     }
 }
@@ -56,6 +83,6 @@ fn main() -> eframe::Result<()> {
     eframe::run_native(
         "OnixGram",
         options,
-        Box::new(|_cc| Ok(Box::new(OnixGramApp::default()))),
+        Box::new(|_cc| Box::new(OnixGramApp::default())),
     )
 }
