@@ -5,17 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Telegram Web Workspace</title>
   
+  <!-- Подключаем библиотеку флагов и кодов стран (intl-tel-input) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/css/intlTelInput.css">
+  
   <!-- Динамическое подключение темы (по умолчанию темная) -->
   <link id="theme-link" rel="stylesheet" href="style/dark.css">
   
   <!-- Библиотека GramJS для браузера -->
   <script src="https://cdn.jsdelivr.net/npm/telegram@2.22.2/browser/index.js"></script>
+  <!-- Скрипт библиотеки стран -->
+  <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/js/intlTelInput.min.js"></script>
 </head>
 <body>
 
-  <!-- Кнопка смены темы в правом верхнем углу -->
+  <!-- Кнопка смены темы с кастомными иконками -->
   <button id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
-    <span id="theme-icon">☀️</span>
+    <img id="theme-icon" src="assets/icons/light.png" alt="Theme icon" class="theme-img">
   </button>
 
   <!-- Конфигурация с API ключами (не улетает на GitHub) -->
@@ -34,11 +39,13 @@
       <!-- Форма входа -->
       <form id="auth-form" onsubmit="return false;">
         
-        <!-- Шаг 1: Номер телефона -->
+        <!-- Шаг 1: Номер телефона и выбор страны -->
         <div id="step-phone" class="step">
-          <div class="input-group">
+          <div class="input-group phone-group">
             <label for="phone-input">Phone Number</label>
-            <input type="tel" id="phone-input" placeholder="+1 234 567 8900" autocomplete="tel" required>
+            <div class="phone-fields">
+              <input type="tel" id="phone-input" autocomplete="tel" required>
+            </div>
           </div>
           <button type="button" id="btn-send-code" class="btn primary">Continue</button>
         </div>
