@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Telegram Web Workspace</title>
+  
+  <!-- Динамическое подключение темы (по умолчанию темная) -->
+  <link id="theme-link" rel="stylesheet" href="style/dark.css">
+  
+  <!-- Библиотека GramJS для браузера -->
+  <script src="https://cdn.jsdelivr.net/npm/telegram@2.22.2/browser/index.js"></script>
+</head>
+<body>
+
+  <!-- Кнопка смены темы в правом верхнем углу -->
+  <button id="theme-toggle" class="theme-btn" aria-label="Toggle theme">
+    <span id="theme-icon">☀️</span>
+  </button>
+
+  <main class="auth-wrapper">
+    <div class="auth-card">
+      
+      <!-- Логотип и заголовок -->
+      <div class="brand-header">
+        <img src="assets/icons/logo.png" alt="Logo" class="brand-logo" onerror="this.style.display='none'">
+        <h1 class="brand-title">Welcome Back</h1>
+        <p class="brand-subtitle">Sign in to your productivity workspace</p>
+      </div>
+
+      <!-- Форма входа -->
+      <form id="auth-form" onsubmit="return false;">
+        
+        <!-- Шаг 1: Номер телефона -->
+        <div id="step-phone" class="step">
+          <div class="input-group">
+            <label for="phone-input">Phone Number</label>
+            <input type="tel" id="phone-input" placeholder="+1 234 567 8900" autocomplete="tel" required>
+          </div>
+          <button type="button" id="btn-send-code" class="btn primary">Continue</button>
+        </div>
+
+        <!-- Шаг 2: Проверочный код (скрыт по умолчанию) -->
+        <div id="step-code" class="step hidden">
+          <div class="input-group">
+            <label for="code-input">Telegram Code</label>
+            <input type="text" id="code-input" placeholder="Enter code" autocomplete="one-time-code">
+          </div>
+          <button type="button" id="btn-verify-code" class="btn primary">Sign In</button>
+          <button type="button" id="btn-back-to-phone" class="btn text-only">Change Number</button>
+        </div>
+
+        <!-- Шаг 3: 2FA пароль (если включен в аккаунте) -->
+        <div id="step-password" class="step hidden">
+          <div class="input-group">
+            <label for="password-input">2-Step Verification Password</label>
+            <input type="password" id="password-input" placeholder="Enter your cloud password">
+          </div>
+          <button type="button" id="btn-verify-password" class="btn primary">Submit Password</button>
+        </div>
+
+      </form>
+
+      <!-- Блок статуса / уведомлений об ошибках -->
+      <div id="status-message" class="status-box hidden"></div>
+
+    </div>
+  </main>
+
+  <script src="logic/index.js"></script>
+</body>
+</html>

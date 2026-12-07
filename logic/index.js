@@ -1,0 +1,100 @@
+// Конфигурация API Telegram (замени на свои значения)
+const API_ID = 12345678;        // Твой api_id (number)
+const API_HASH = "YOUR_API_HASH"; // Твой api_hash (string)
+
+// Переключение темы (Dark / Light)
+const themeLink = document.getElementById("theme-link");
+const themeBtn = document.getElementById("theme-toggle");
+const themeIcon = document.getElementById("theme-icon");
+
+// Проверяем сохраненную тему или системные настройки
+let currentTheme = localStorage.getItem("app_theme") || "dark";
+applyTheme(currentTheme);
+
+themeBtn.addEventListener("click", () => {
+  currentTheme = currentTheme === "dark" ? "light" : "dark";
+  applyTheme(currentTheme);
+});
+
+function applyTheme(theme) {
+  if (theme === "light") {
+    themeLink.setAttribute("href", "style/light.css");
+    themeIcon.textContent = "🌙";
+  } else {
+    themeLink.setAttribute("href", "style/dark.css");
+    themeIcon.textContent = "☀️";
+  }
+  localStorage.setItem("app_theme", theme);
+}
+
+// UI элементы формы авторизации
+const stepPhone = document.getElementById("step-phone");
+const stepCode = document.getElementById("step-code");
+const stepPassword = document.getElementById("step-password");
+
+const phoneInput = document.getElementById("phone-input");
+const codeInput = document.getElementById("code-input");
+const passwordInput = document.getElementById("password-input");
+
+const btnSendCode = document.getElementById("btn-send-code");
+const btnVerifyCode = document.getElementById("btn-verify-code");
+const btnVerifyPassword = document.getElementById("btn-verify-password");
+const btnBackToPhone = document.getElementById("btn-back-to-phone");
+const statusBox = document.getElementById("status-message");
+
+// Вспомогательная функция вывода статуса
+function showStatus(text, isError = false) {
+  statusBox.textContent = text;
+  statusBox.classList.remove("hidden");
+  if (isError) {
+    statusBox.classList.add("error");
+  } else {
+    statusBox.classList.remove("error");
+  }
+}
+
+// Переключение между шагами формы
+btnBackToPhone.addEventListener("click", () => {
+  stepCode.classList.add("hidden");
+  stepPassword.classList.add("hidden");
+  stepPhone.classList.remove("hidden");
+  statusBox.classList.add("hidden");
+});
+
+// Заглушки событий авторизации (готовы к интеграции с GramJS)
+btnSendCode.addEventListener("click", () => {
+  const phone = phoneInput.value.trim();
+  if (!phone) {
+    showStatus("Please enter your phone number.", true);
+    return;
+  }
+  
+  showStatus("Sending code to Telegram...");
+  
+  // Имитация перехода к шагу 2 (для проверки верстки)
+  setTimeout(() => {
+    stepPhone.classList.add("hidden");
+    stepCode.classList.remove("hidden");
+    showStatus("Code sent! Check your Telegram app.");
+  }, 600);
+});
+
+btnVerifyCode.addEventListener("click", () => {
+  const code = codeInput.value.trim();
+  if (!code) {
+    showStatus("Please enter the code.", true);
+    return;
+  }
+  
+  showStatus("Verifying code...");
+});
+
+btnVerifyPassword.addEventListener("click", () => {
+  const password = passwordInput.value.trim();
+  if (!password) {
+    showStatus("Please enter your password.", true);
+    return;
+  }
+
+  showStatus("Verifying 2FA password...");
+});
