@@ -27,7 +27,7 @@ pub fn render_phone(app: &mut OnixGramApp, ctx: &egui::Context) {
             // Аккуратная карточка фиксированной ширины без кривых смещений
             egui::Frame::none()
                 .fill(CARD_BG)
-                .stroke(egui::Stroke::new(1.0, BORDER_COLOR))
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_COLOR))
                 .rounding(12.0)
                 .inner_margin(24.0)
                 .show(ui, |ui| {
@@ -39,7 +39,7 @@ pub fn render_phone(app: &mut OnixGramApp, ctx: &egui::Context) {
                     // Единый монолитный бар ввода номера
                     egui::Frame::none()
                         .fill(Color32::from_rgb(14, 18, 22))
-                        .stroke(egui::Stroke::new(1.0, BORDER_COLOR))
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_COLOR))
                         .rounding(8.0)
                         .inner_margin(egui::Margin::symmetric(10.0, 8.0))
                         .show(ui, |ui| {
@@ -94,7 +94,7 @@ pub fn render_code(app: &mut OnixGramApp, ctx: &egui::Context) {
 
             egui::Frame::none()
                 .fill(CARD_BG)
-                .stroke(egui::Stroke::new(1.0, BORDER_COLOR))
+                .stroke(egui::Stroke::new(1.0_f32, BORDER_COLOR))
                 .rounding(12.0)
                 .inner_margin(24.0)
                 .show(ui, |ui| {
@@ -107,22 +107,17 @@ pub fn render_code(app: &mut OnixGramApp, ctx: &egui::Context) {
                     // Прямой ввод кода прямо в стилизованную строку с большими цифрами
                     egui::Frame::none()
                         .fill(Color32::from_rgb(14, 18, 22))
-                        .stroke(egui::Stroke::new(1.0, BORDER_COLOR))
+                        .stroke(egui::Stroke::new(1.0_f32, BORDER_COLOR))
                         .rounding(8.0)
                         .inner_margin(egui::Margin::symmetric(12.0, 10.0))
                         .show(ui, |ui| {
-                            let response = ui.add(
+                            ui.add(
                                 egui::TextEdit::singleline(&mut app.auth_code)
                                     .hint_text("— — — — —")
                                     .frame(false)
                                     .font(egui::FontId::proportional(22.0))
                                     .horizontal_align(egui::Align::Center),
                             );
-
-                            // Авто-фокус на поле ввода кода
-                            if ui.ctx().memory(|m| m.focus()).is_none() {
-                                response.request_focus();
-                            }
                         });
 
                     // Чистим ввод и проверяем 5 цифр
