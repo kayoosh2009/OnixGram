@@ -65,6 +65,8 @@ impl Default for OnixGramApp {
             phone_number: String::new(),
             auth_code: String::new(),
             password_2fa: String::new(),
+            password_hint: String::new(),
+            chats: Vec::new(),
             auth_step: AuthStep::Phone,
             status_log,
             bridge,
@@ -74,146 +76,118 @@ impl Default for OnixGramApp {
     }
 }
 
+impl OnixGramApp {
+    pub fn send_phone_number(&mut self) {
+        if let Some(bridge) = &self.bridge {
+            let req = json!({
+                "@type": "setAuthenticationPhoneNumber",
+                "phone_number": self.phone_number
+            });
+            let _ = bridge.tx_cmd.send(req.to_string());
+            self.status_log = format!("Sending phone number: {}", self.phone_number);
+        }
+    }
+
+    pub fn send_auth_code(&mut self) {
+        if let Some(bridge) = &self.bridge {
+            let req = json!({
+                "@type": "checkAuthenticationCode",
+                "code": self.auth_code
+            });
+            let _ = bridge.tx_cmd.send(req.to_string());
+            self.status_log = "Checking verification code...".to_string();
+        }
+    }
+
+    pub fn send_password_2fa(&mut self) {
+        if let Some(bridge) = &self.bridge {
+            let req = json!({
+                "@type": "checkAuthenticationPassword",
+                "password": self.password_2fa
+            });
+            let _ = bridge.tx_cmd.send(req.to_string());
+            self.status_log = "Checking 2FA password...".to_string();
+        }
+    }
+
+    pub fn refresh_chats(&mut self) {
+        if let Some(bridge) = &self.bridge {
+            let req = json!({
+                "@type": "getChats",
+                "limit": 50
+            });
+            let _ = bridge.tx_cmd.send(req.to_string());
+            self.status_log = "Loading chat list...".to_string();
+        }
+    }
+}
+
 impl eframe::App for OnixGramApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // Наводим сочный современный стиль
-        let mut visuals = egui::Visuals::dark();
-        visuals.window_rounding = 12.0.into();
-        visuals.widgets.noninteractive.rounding = 8.0.into();
-        visuals.widgets.inactive.rounding = 8.0.into();
-        visuals.widgets.hovered.rounding = 8.0.into();
-        visuals.widgets.active.rounding = 8.0.into();
-        ctx.set_visuals(visuals);
+        if let Some(bridge) = &self.bridge {
+            while let Ok(event) = bridge.rx_event.try_recv() {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&event) {
+                    let event_type = v["@type"].as_str().unwrap_or("");
 
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.vertical_centered(|ui| {
-                ui.add_space(20.0);
-                ui.heading(egui::RichText::new("OnixGram").size(24.0).strong());
-                ui.label(egui::RichText::new("Чистый клиент без цензуры и рекламы").weak());
-            });
+                    if event_type == "error" {
+                        let msg = v["message"].as_str().unwrap_or("Unknown error");
+                        self.status_log = format!("Error: {}", msg);
+                    }
 
-            ui.add_space(20.0);
-            ui.separator();
-            ui.add_space(15.0);
-
-            // Вычитываем все входящие ответы от Telegram
-            if let Some(bridge) = &self.bridge {
-                while let Ok(event) = bridge.rx_event.try_recv() {
-                    if let Ok(v) = serde_json::from_str::<serde_json::Value>(&event) {
-                        let event_type = v["@type"].as_str().unwrap_or("");
-
-                        // Ловим любые ошибки от серверов Telegram
-                        if event_type == "error" {
-                            let msg = v["message"].as_str().unwrap_or("Неизвестная ошибка");
-                            self.status_log = format!("Ошибка: {}", msg);
+                    if event_type == "updateAuthorizationState" {
+                        let state = v["authorization_state"]["@type"].as_str().unwrap_or("");
+                        if state == "authorizationStateWaitTdlibParameters" {
+                            let init_params = json!({
+                                "@type": "setTdlibParameters",
+                                "database_directory": "tdlib_db",
+                                "use_message_database": true,
+                                "use_secret_chats": false,
+                                "api_id": self.api_id,
+                                "api_hash": self.api_hash,
+                                "system_language_code": "en",
+                                "device_model": "Desktop PC",
+                                "application_version": "1.0.0"
+                            });
+                            let _ = bridge.tx_cmd.send(init_params.to_string());
+                        } else if state == "authorizationStateWaitPhoneNumber" {
+                            self.auth_step = AuthStep::Phone;
+                            self.status_log = "Enter phone number".to_string();
+                        } else if state == "authorizationStateWaitCode" {
+                            self.auth_step = AuthStep::Code;
+                            self.status_log = "Verification code requested".to_string();
+                        } else if state == "authorizationStateWaitPassword" {
+                            self.auth_step = AuthStep::Password;
+                            self.password_hint = v["authorization_state"]["password_hint"]
+                                .as_str()
+                                .unwrap_or("")
+                                .to_string();
+                            self.status_log = "2FA password required".to_string();
+                        } else if state == "authorizationStateReady" {
+                            self.auth_step = AuthStep::Chats;
+                            self.status_log = "Connected".to_string();
+                            self.refresh_chats();
                         }
+                    }
+
+                    // Обрабатываем поступление чатов
+                    if event_type == "updateNewChat" {
+                        let chat = &v["chat"];
+                        let id = chat["id"].as_i64().unwrap_or(0);
+                        let title = chat["title"].as_str().unwrap_or("Unknown").to_string();
                         
-                        if event_type == "updateAuthorizationState" {
-                            let state = v["authorization_state"]["@type"].as_str().unwrap_or("");
-                            if state == "authorizationStateWaitTdlibParameters" {
-                                let init_params = json!({
-                                    "@type": "setTdlibParameters",
-                                    "database_directory": "tdlib_db",
-                                    "use_message_database": true,
-                                    "use_secret_chats": false,
-                                    "api_id": self.api_id,
-                                    "api_hash": self.api_hash,
-                                    "system_language_code": "ru",
-                                    "device_model": "Desktop PC",
-                                    "application_version": "0.1.0"
-                                });
-                                let _ = bridge.tx_cmd.send(init_params.to_string());
-                                self.status_log = "Инициализация...".to_string();
-                            } else if state == "authorizationStateWaitPhoneNumber" {
-                                self.auth_step = AuthStep::Phone;
-                                self.status_log = "Введите номер телефона".to_string();
-                            } else if state == "authorizationStateWaitCode" {
-                                self.auth_step = AuthStep::Code;
-                                self.status_log = "Код отправлен в ваш Telegram!".to_string();
-                            } else if state == "authorizationStateWaitPassword" {
-                                self.auth_step = AuthStep::Password;
-                                self.status_log = "Требуется пароль двухфакторки (2FA)!".to_string();
-                            } else if state == "authorizationStateReady" {
-                                self.auth_step = AuthStep::Success;
-                                self.status_log = "Вход успешно выполнен! (★ω★)".to_string();
-                            }
+                        if !self.chats.iter().any(|c| c.id == id) {
+                            self.chats.push(ChatItem {
+                                id,
+                                title,
+                                last_message: "No recent messages".to_string(),
+                            });
                         }
                     }
                 }
             }
+        }
 
-            match self.auth_step {
-                AuthStep::Phone => {
-                    ui.label("Номер телефона (с кодом страны):");
-                    ui.add_sized(
-                        [ui.available_width(), 32.0],
-                        egui::TextEdit::singleline(&mut self.phone_number).hint_text("+79991234567"),
-                    );
-                    ui.add_space(8.0);
-                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Получить код")).clicked() {
-                        if let Some(bridge) = &self.bridge {
-                            let req = json!({
-                                "@type": "setAuthenticationPhoneNumber",
-                                "phone_number": self.phone_number
-                            });
-                            let _ = bridge.tx_cmd.send(req.to_string());
-                            self.status_log = format!("Отправка номера {}...", self.phone_number);
-                        }
-                    }
-                }
-                AuthStep::Code => {
-                    ui.label("Код подтверждения:");
-                    ui.add_sized(
-                        [ui.available_width(), 32.0],
-                        egui::TextEdit::singleline(&mut self.auth_code).hint_text("12345"),
-                    );
-                    ui.add_space(8.0);
-                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Подтвердить код")).clicked() {
-                        if let Some(bridge) = &self.bridge {
-                            let req = json!({
-                                "@type": "checkAuthenticationCode",
-                                "code": self.auth_code
-                            });
-                            let _ = bridge.tx_cmd.send(req.to_string());
-                            self.status_log = "Проверка кода...".to_string();
-                        }
-                    }
-                }
-                AuthStep::Password => {
-                    ui.label("Облачный пароль (2FA):");
-                    ui.add_sized(
-                        [ui.available_width(), 32.0],
-                        egui::TextEdit::singleline(&mut self.password_2fa).password(true),
-                    );
-                    ui.add_space(8.0);
-                    if ui.add_sized([ui.available_width(), 36.0], egui::Button::new("Войти с паролем")).clicked() {
-                        if let Some(bridge) = &self.bridge {
-                            let req = json!({
-                                "@type": "checkAuthenticationPassword",
-                                "password": self.password_2fa
-                            });
-                            let _ = bridge.tx_cmd.send(req.to_string());
-                            self.status_log = "Проверка 2FA пароля...".to_string();
-                        }
-                    }
-                }
-                AuthStep::Success => {
-                    ui.vertical_centered(|ui| {
-                        ui.add_space(30.0);
-                        ui.label(egui::RichText::new("🎉 Ты успешно авторизован!").size(18.0).color(egui::Color32::GREEN));
-                        ui.label("Следующий шаг: загрузка списка чатов!");
-                    });
-                }
-            }
-
-            ui.add_space(20.0);
-            ui.separator();
-            ui.add_space(10.0);
-
-            ui.label(egui::RichText::new(format!("Статус: {}", self.status_log)).weak().size(12.0));
-        });
-
-        // Заставляем UI постоянно перерисовываться, чтобы не пропускать ответы
+        ui::render_app(self, ctx);
         ctx.request_repaint();
     }
 }
@@ -221,14 +195,18 @@ impl eframe::App for OnixGramApp {
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([400.0, 500.0])
-            .with_title("OnixGram"),
+            .with_inner_size([800.0, 600.0])
+            .with_title("OnixGram Desktop"),
         ..Default::default()
     };
 
     eframe::run_native(
-        "OnixGram",
+        "OnixGram Desktop",
         options,
-        Box::new(|_cc| Box::new(OnixGramApp::default())),
+        Box::new(|cc| {
+            // Подключаем парсер картинок
+            egui_extras::install_image_loaders(&cc.egui_ctx);
+            Box::new(OnixGramApp::default())
+        }),
     )
 }
