@@ -1,6 +1,7 @@
-// Конфигурация API Telegram (замени на свои значения)
-const API_ID = 12345678;        // Твой api_id (number)
-const API_HASH = "YOUR_API_HASH"; // Твой api_hash (string)
+// Безопасно подтягиваем переменные из внешнего config.js
+const ENV = window.ENV || {};
+const API_ID = Number(ENV.API_ID) || 0;
+const API_HASH = ENV.API_HASH || "";
 
 // Переключение темы (Dark / Light)
 const themeLink = document.getElementById("theme-link");
@@ -98,3 +99,8 @@ btnVerifyPassword.addEventListener("click", () => {
 
   showStatus("Verifying 2FA password...");
 });
+
+// Проверка наличия ключей при старте
+if (!API_ID || !API_HASH) {
+  showStatus("Warning: API_ID or API_HASH missing in config.js!", true);
+}
