@@ -50,25 +50,43 @@
           <button type="button" id="btn-send-code" class="btn primary">Continue</button>
         </div>
 
-        <!-- Шаг 2: Проверочный код (скрыт по умолчанию) -->
+        <!-- Шаг 2: Код из 5 карточек -->
         <div id="step-code" class="step hidden">
-          <div class="input-group">
-            <label for="code-input">Telegram Code</label>
-            <input type="text" id="code-input" placeholder="Enter code" autocomplete="one-time-code">
+          <label class="otp-label">Enter verification code</label>
+          <p class="otp-subtext">We've sent a code to your Telegram app</p>
+          
+          <div class="otp-container" id="otp-inputs">
+            <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" autocomplete="off">
+            <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" autocomplete="off">
           </div>
-          <button type="button" id="btn-verify-code" class="btn primary">Sign In</button>
+
           <button type="button" id="btn-back-to-phone" class="btn text-only">Change Number</button>
         </div>
 
-        <!-- Шаг 3: 2FA пароль (если включен в аккаунте) -->
+        <!-- Шаг 3: 2FA пароль с подсказкой -->
         <div id="step-password" class="step hidden">
           <div class="input-group">
-            <label for="password-input">2-Step Verification Password</label>
-            <input type="password" id="password-input" placeholder="Enter your cloud password">
+            <label for="password-input">Two-Step Verification</label>
+            <p id="password-hint" class="hint-text hidden">Hint: <span id="hint-val"></span></p>
+            <input type="password" id="password-input" placeholder="Enter your cloud password" autocomplete="current-password">
           </div>
-          <button type="button" id="btn-verify-password" class="btn primary">Submit Password</button>
+          <button type="button" id="btn-verify-password" class="btn primary">Continue</button>
         </div>
 
+        <!-- Шаг 4: Предупреждение о безопасности (если нет 2FA) -->
+        <div id="step-security-warning" class="step hidden">
+          <div class="security-card">
+            <div class="security-icon">🛡️</div>
+            <h3 class="security-title">Enable 2-Step Verification</h3>
+            <p class="security-text">
+              Your account doesn't have two-step verification enabled. We strongly recommend setting a cloud password in Telegram settings to keep your account safe!
+            </p>
+            <button type="button" id="btn-proceed-app" class="btn primary">Continue to Chats (<span id="countdown">4</span>s)</button>
+          </div>
+        </div>
       </form>
 
       <!-- Блок статуса / уведомлений об ошибках -->

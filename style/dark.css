@@ -159,6 +159,81 @@ input:focus {
   box-shadow: 0 0 0 2px rgba(172, 116, 244, 0.25);
 }
 
+/* Поля для OTP-кода (5 карточек) */
+.otp-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.otp-subtext {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.otp-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.otp-digit {
+  width: 52px;
+  height: 60px;
+  border-radius: 12px;
+  border: 1px solid var(--input-border);
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  padding: 0;
+}
+
+.otp-digit:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(172, 116, 244, 0.3);
+  transform: translateY(-2px);
+}
+
+/* Подсказка для 2FA пароля */
+.hint-text {
+  font-size: 12px;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+/* Карточка безопасности */
+.security-card {
+  text-align: center;
+  padding: 10px 0;
+}
+
+.security-icon {
+  font-size: 44px;
+  margin-bottom: 12px;
+}
+
+.security-title {
+  font-size: 18px;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.security-text {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
 /* Кнопки */
 .btn {
   width: 100%;
