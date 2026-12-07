@@ -17,6 +17,16 @@ struct OnixGramApp {
 
 impl Default for OnixGramApp {
     fn default() -> Self {
+        // Подгружаем .env файл в переменные окружения
+        dotenvy::dotenv().ok();
+
+        let api_id: i32 = std::env::var("TELEGRAM_API_ID")
+            .unwrap_or_default()
+            .parse()
+            .unwrap_or(0);
+
+        let api_hash = std::env::var("TELEGRAM_API_HASH").unwrap_or_default();
+
         let bridge = match TelegramBridge::start() {
             Ok(b) => Some(b),
             Err(e) => {
@@ -25,17 +35,21 @@ impl Default for OnixGramApp {
             }
         };
 
+        let status_log = if api_id == 0 || api_hash.is_empty() {
+            "Внимание: TELEGRAM_API_ID или TELEGRAM_API_HASH не заданы в .env!".to_string()
+        } else if bridge.is_some() {
+            "TDLib запущен, ключи успешно загружены из .env!".to_string()
+        } else {
+            "Не удалось запустить TDLib".to_string()
+        };
+
         Self {
             phone_number: String::new(),
             auth_code: String::new(),
-            status_log: if bridge.is_some() {
-                "Движок TDLib запущен!".to_string()
-            } else {
-                "Не найден libtdjson.so! Положи библиотеку рядом.".to_string()
-            },
+            status_log,
             bridge,
-            api_id: 0, // <-- Впиши свой api_id сюда
-            api_hash: "ТВОЙ_API_HASH".to_string(), // <-- Впиши свой api_hash сюда
+            api_id,
+            api_hash,
         }
     }
 }
