@@ -20,10 +20,10 @@ themeBtn.addEventListener("click", () => {
 function applyTheme(theme) {
   if (theme === "light") {
     themeLink.setAttribute("href", "style/light.css");
-    themeIcon.textContent = "🌙";
+    themeIcon.src = "assets/icons/dark.png";
   } else {
     themeLink.setAttribute("href", "style/dark.css");
-    themeIcon.textContent = "☀️";
+    themeIcon.src = "assets/icons/light.png";
   }
   localStorage.setItem("app_theme", theme);
 }
@@ -35,6 +35,19 @@ const stepPassword = document.getElementById("step-password");
 
 const phoneInput = document.getElementById("phone-input");
 const codeInput = document.getElementById("code-input");
+
+// Инициализация библиотеки стран и масок номеров
+const iti = window.intlTelInput(phoneInput, {
+  initialCountry: "auto",
+  separateDialCode: true,
+  geoIpLookup: callback => {
+    fetch("https://ipapi.co/json")
+      .then(res => res.json())
+      .then(data => callback(data.country_code))
+      .catch(() => callback("us"));
+  },
+  utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/js/utils.js",
+});
 const passwordInput = document.getElementById("password-input");
 
 const btnSendCode = document.getElementById("btn-send-code");
@@ -64,9 +77,10 @@ btnBackToPhone.addEventListener("click", () => {
 
 // Заглушки событий авторизации (готовы к интеграции с GramJS)
 btnSendCode.addEventListener("click", () => {
-  const phone = phoneInput.value.trim();
-  if (!phone) {
-    showStatus("Please enter your phone number.", true);
+  // Получаем стандартизированный номер в формате E.164 (+1234567890)
+  const fullPhone = iti.getNumber();
+  if (!fullPhone || !iti.isValidNumber()) {
+    showStatus("Please enter a valid phone number.", true);
     return;
   }
   
