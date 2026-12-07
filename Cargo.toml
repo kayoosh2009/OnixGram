@@ -1,6 +1,6 @@
 [package]
 name = "onixgram"
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 
 [dependencies]
@@ -17,3 +17,6 @@ crossbeam-channel = "0.5"
 
 # Динамическая загрузка библиотеки TDLib C-API
 libloading = "0.8"
+
+# Чтение ключей из .env без палева в git
+dotenvy = "0.15"

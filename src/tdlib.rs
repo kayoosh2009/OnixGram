@@ -5,7 +5,7 @@ use libloading::{Library, Symbol};
 
 pub struct TdJson {
     _lib: Arc<Library>,
-    client_create: Symbol<'static, unsafe extern "C" fn() -> *mut c_void>,
+    _client_create: Symbol<'static, unsafe extern "C" fn() -> *mut c_void>,
     client_send: Symbol<'static, unsafe extern "C" fn(*mut c_void, *const c_char)>,
     client_receive: Symbol<'static, unsafe extern "C" fn(*mut c_void, f64) -> *const c_char>,
     client: *mut c_void,
@@ -45,7 +45,7 @@ impl TdJson {
 
             Ok(Self {
                 _lib: lib,
-                client_create,
+                _client_create: client_create,
                 client_send,
                 client_receive,
                 client,

@@ -1,2 +1,6 @@
 Cargo.lock
+/targetlibtdjson.so
+tdlib_db/
+libtdjson.so
 /target
+.env
