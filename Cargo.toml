@@ -4,8 +4,10 @@ version = "1.0.1"
 edition = "2021"
 
 [dependencies]
-# GUI фреймворк: легкий и ультра-быстрый
+# GUI фреймворк и загрузчик картинок/иконок
 eframe = "0.27"
+egui_extras = { version = "0.27", features = ["all_loaders"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 # Работа с JSON для общения с TDLib
 serde = { version = "1.0", features = ["derive"] }
