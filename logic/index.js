@@ -4,8 +4,9 @@ const API_ID = Number(ENV.API_ID) || 0;
 const API_HASH = ENV.API_HASH || "";
 
 // Инициализация GramJS клиента
-const { TelegramClient } = window.telegram || {};
-const { StringSession } = (window.telegram && window.telegram.sessions) || {};
+const tg = window.telegram || window.GramJS || {};
+const TelegramClient = tg.TelegramClient;
+const StringSession = (tg.sessions && tg.sessions.StringSession) || tg.StringSession;
 
 let client = null;
 let phoneCodeHashGlobal = "";
@@ -17,6 +18,8 @@ if (TelegramClient && StringSession) {
   client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
     connectionRetries: 5,
   });
+} else {
+  console.warn("Telegram library not found on window object yet.");
 }
 
 // Переключение темы (Dark / Light)
