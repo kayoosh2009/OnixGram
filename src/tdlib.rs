@@ -83,6 +83,9 @@ impl TelegramBridge {
         let (tx_cmd, rx_cmd) = channel::<String>();
         let (tx_event, rx_event) = channel::<String>();
 
+        // Затыкаем спам логов TDLib в терминале
+        td.send(r#"{"@type":"setLogVerbosityLevel","new_verbosity_level":1}"#);
+
         // Запускаем бесконечный фоновый цикл общения с TDLib
         thread::spawn(move || {
             loop {
