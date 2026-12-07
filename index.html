@@ -11,8 +11,12 @@
   <!-- Динамическое подключение темы (по умолчанию темная) -->
   <link id="theme-link" rel="stylesheet" href="style/dark.css">
   
-  <!-- Браузерный MTProto клиент Telegram -->
-  <script src="https://cdn.jsdelivr.net/npm/@mtproto/core@3.2.0/dist/bundle.js"></script>
+  <!-- MTProto клиент через esm.sh (гарантированный заголовок application/javascript) -->
+  <script type="module">
+    import MTProto from "https://esm.sh/@mtproto/core@3.2.0";
+    window.MTProto = MTProto;
+    window.dispatchEvent(new Event("mtproto-ready"));
+  </script>
   <!-- Скрипт библиотеки стран -->
   <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@19.5.6/build/js/intlTelInput.min.js"></script>
 </head>

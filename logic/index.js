@@ -8,20 +8,27 @@ let mtproto = null;
 let phoneCodeHashGlobal = "";
 let currentPhoneNumber = "";
 
-try {
-  const MTProto = window.MTProto || (window.MTProtoCore && window.MTProtoCore.default) || window.mtproto;
-  if (MTProto) {
-    mtproto = new MTProto({
-      api_id: API_ID,
-      api_hash: API_HASH,
-      storageOptions: {
-        instance: window.localStorage,
-      },
-    });
+function setupMTProto() {
+  const MTProto = window.MTProto;
+  if (MTProto && !mtproto && API_ID && API_HASH) {
+    try {
+      mtproto = new MTProto({
+        api_id: API_ID,
+        api_hash: API_HASH,
+        storageOptions: {
+          instance: window.localStorage,
+        },
+      });
+      console.log("MTProto successfully initialized! (•̀ᴗ•́)و");
+    } catch (e) {
+      console.error("MTProto init error:", e);
+    }
   }
-} catch (e) {
-  console.error("MTProto init error:", e);
 }
+
+// Запускаем сразу или ждем событие mtproto-ready
+setupMTProto();
+window.addEventListener("mtproto-ready", setupMTProto);
 
 // Переключение темы (Dark / Light)
 const themeLink = document.getElementById("theme-link");
