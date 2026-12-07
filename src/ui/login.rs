@@ -16,106 +16,59 @@ fn render_logo(ui: &mut egui::Ui) {
     });
 }
 
-fn render_digit_boxes(
-    ui: &mut egui::Ui,
-    digits: &mut [String],
-    prefix: &str,
-    box_size: Vec2,
-) -> (bool, bool) {
-    let mut all_filled = true;
-    let mut advance_to = None;
-    let mut retreat_to = None;
-    let mut changed = false;
-
-    ui.horizontal(|ui| {
-        for (i, digit) in digits.iter_mut().enumerate() {
-            let id = ui.make_persistent_id(format!("{}_{}", prefix, i));
-            let mut val = digit.clone();
-
-            let response = ui.add_sized(
-                box_size,
-                egui::TextEdit::singleline(&mut val)
-                    .id(id)
-                    .horizontal_align(egui::Align::Center)
-                    .font(egui::FontId::proportional(20.0)),
-            );
-
-            // Фильтруем строго только цифры
-            val.retain(|c| c.is_ascii_digit());
-
-            if val.len() > 1 {
-                // Если пользователь нажал цифру поверх старой
-                let last_char = val.chars().last().unwrap().to_string();
-                *digit = last_char;
-                advance_to = Some(i + 1);
-                changed = true;
-            } else if val.len() == 1 {
-                if digit.is_empty() {
-                    advance_to = Some(i + 1);
-                }
-                *digit = val;
-                changed = true;
-            } else if val.is_empty() && !digit.is_empty() {
-                // Нажат Backspace
-                *digit = String::new();
-                retreat_to = Some(i.saturating_sub(1));
-                changed = true;
-            }
-
-            if digit.is_empty() {
-                all_filled = false;
-            }
-
-            // Маленький пробел между блоками для удобства глаз
-            if i == 2 || i == 5 || i == 7 {
-                ui.add_space(6.0);
-            }
-        }
-    });
-
-    if let Some(next_idx) = advance_to {
-        if next_idx < digits.len() {
-            let next_id = ui.make_persistent_id(format!("{}_{}", prefix, next_idx));
-            ui.ctx().memory_mut(|m| m.request_focus(next_id));
-        }
-    } else if let Some(prev_idx) = retreat_to {
-        let prev_id = ui.make_persistent_id(format!("{}_{}", prefix, prev_idx));
-        ui.ctx().memory_mut(|m| m.request_focus(prev_id));
-    }
-
-    (all_filled, changed)
-}
-
 pub fn render_phone(app: &mut OnixGramApp, ctx: &egui::Context) {
     egui::CentralPanel::default().show(ctx, |ui| {
         render_logo(ui);
-        ui.add_space(30.0);
+        ui.add_space(25.0);
 
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Your Phone Number").strong().size(16.0));
-            ui.label(RichText::new("Enter country code and your number").weak().size(12.0));
-            ui.add_space(18.0);
+            ui.label(RichText::new("Your Phone Number").strong().size(17.0));
+            ui.label(RichText::new("Please confirm your country code and enter your phone number").weak().size(12.0));
+            ui.add_space(22.0);
 
-            // Ряд: Код страны + Ячейки цифр
+            // Четкий ряд с видимыми контрастными рамками
             ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 410.0).max(0.0) / 2.0);
+                ui.add_space((ui.available_width() - 320.0).max(0.0) / 2.0);
 
-                // Окошко кода страны
-                ui.add_sized(
-                    [55.0, 44.0],
-                    egui::TextEdit::singleline(&mut app.country_code)
-                        .horizontal_align(egui::Align::Center)
-                        .font(egui::FontId::proportional(18.0)),
-                );
+                // Поле кода страны с четкой границей
+                egui::Frame::none()
+                    .fill(Color32::from_rgb(22, 22, 22))
+                    .stroke(egui::Stroke::new(1.0, Color32::from_rgb(60, 60, 60)))
+                    .rounding(8.0)
+                    .inner_margin(egui::Margin::symmetric(6.0, 6.0))
+                    .show(ui, |ui| {
+                        ui.add_sized(
+                            [65.0, 30.0],
+                            egui::TextEdit::singleline(&mut app.country_code)
+                                .font(egui::FontId::proportional(16.0))
+                                .horizontal_align(egui::Align::Center),
+                        );
+                    });
 
                 ui.add_space(8.0);
 
-                // 10 раздельных клеточек под номер
-                render_digit_boxes(ui, &mut app.phone_digits, "phone_digit", Vec2::new(30.0, 44.0));
+                // Поле номера телефона с четкой границей
+                egui::Frame::none()
+                    .fill(Color32::from_rgb(22, 22, 22))
+                    .stroke(egui::Stroke::new(1.0, Color32::from_rgb(60, 60, 60)))
+                    .rounding(8.0)
+                    .inner_margin(egui::Margin::symmetric(10.0, 6.0))
+                    .show(ui, |ui| {
+                        ui.add_sized(
+                            [225.0, 30.0],
+                            egui::TextEdit::singleline(&mut app.phone_number)
+                                .font(egui::FontId::proportional(16.0))
+                                .hint_text("Phone number"),
+                        );
+                    });
             });
 
             ui.add_space(24.0);
-            if ui.add_sized([300.0, 42.0], egui::Button::new("Next →")).clicked() {
+            let next_btn = egui::Button::new(RichText::new("Next").strong().size(15.0).color(Color32::BLACK))
+                .fill(Color32::WHITE)
+                .rounding(8.0);
+
+            if ui.add_sized([320.0, 42.0], next_btn).clicked() {
                 app.send_phone_number();
             }
 
@@ -127,37 +80,76 @@ pub fn render_phone(app: &mut OnixGramApp, ctx: &egui::Context) {
 pub fn render_code(app: &mut OnixGramApp, ctx: &egui::Context) {
     egui::CentralPanel::default().show(ctx, |ui| {
         render_logo(ui);
-        ui.add_space(30.0);
+        ui.add_space(25.0);
 
         ui.vertical_centered(|ui| {
-            ui.label(RichText::new("Verification Code").strong().size(16.0));
-            ui.label(RichText::new("Enter the 5-digit code sent to Telegram").weak().size(12.0));
-            ui.add_space(20.0);
+            ui.label(RichText::new("Check Your Telegram").strong().size(17.0));
+            ui.label(RichText::new("We've sent the code to your other device").weak().size(12.0));
+            ui.add_space(24.0);
 
-            let mut auto_submit = false;
+            // Обрабатываем ввод 5 цифр
+            let chars: Vec<char> = app.auth_code.chars().collect();
 
-            // 5 больших кубиков под код
+            // Рисуем 5 красивых кубиков Telegram с яркой подсветкой
             ui.horizontal(|ui| {
-                ui.add_space((ui.available_width() - 250.0).max(0.0) / 2.0);
-                let (all_filled, changed) = render_digit_boxes(
-                    ui,
-                    &mut app.code_digits,
-                    "auth_code_digit",
-                    Vec2::new(42.0, 52.0),
-                );
+                ui.add_space((ui.available_width() - (5.0 * 52.0 + 4.0 * 8.0)).max(0.0) / 2.0);
 
-                // Если только что ввели 5-ю цифру — мгновенно логиним!
-                if all_filled && changed {
-                    auto_submit = true;
+                for i in 0..5 {
+                    let ch_text = chars.get(i).map(|c| c.to_string()).unwrap_or_default();
+                    let is_active = chars.len() == i;
+
+                    let stroke_color = if is_active {
+                        Color32::WHITE
+                    } else if !ch_text.is_empty() {
+                        Color32::from_rgb(120, 120, 120)
+                    } else {
+                        Color32::from_rgb(45, 45, 45)
+                    };
+
+                    egui::Frame::none()
+                        .fill(Color32::from_rgb(20, 20, 20))
+                        .stroke(egui::Stroke::new(1.5, stroke_color))
+                        .rounding(10.0)
+                        .show(ui, |ui| {
+                            ui.allocate_ui(Vec2::new(52.0, 60.0), |ui| {
+                                ui.vertical_centered(|ui| {
+                                    ui.add_space(14.0);
+                                    ui.label(RichText::new(ch_text).strong().size(26.0).color(Color32::WHITE));
+                                });
+                            });
+                        });
+
+                    if i < 4 {
+                        ui.add_space(8.0);
+                    }
                 }
             });
 
-            if auto_submit {
+            // Невидимое поле, которое ловит клавиатуру и исключает вылеты AccessKit
+            ui.add_space(12.0);
+            let prev_len = app.auth_code.len();
+            ui.add(
+                egui::TextEdit::singleline(&mut app.auth_code)
+                    .hint_text("Type 5-digit code here")
+                    .horizontal_align(egui::Align::Center)
+            );
+
+            // Ограничиваем 5 цифрами и авто-отправляем при заполнении
+            app.auth_code.retain(|c| c.is_ascii_digit());
+            if app.auth_code.len() > 5 {
+                app.auth_code.truncate(5);
+            }
+
+            if prev_len < 5 && app.auth_code.len() == 5 {
                 app.send_auth_code();
             }
 
-            ui.add_space(24.0);
-            if ui.add_sized([250.0, 40.0], egui::Button::new("Confirm Code")).clicked() {
+            ui.add_space(20.0);
+            let confirm_btn = egui::Button::new(RichText::new("Confirm").strong().size(15.0).color(Color32::BLACK))
+                .fill(Color32::WHITE)
+                .rounding(8.0);
+
+            if ui.add_sized([290.0, 40.0], confirm_btn).clicked() {
                 app.send_auth_code();
             }
 

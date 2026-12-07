@@ -22,8 +22,8 @@ pub enum AuthStep {
 
 pub struct OnixGramApp {
     pub country_code: String,
-    pub phone_digits: Vec<String>,
-    pub code_digits: Vec<String>,
+    pub phone_number: String,
+    pub auth_code: String,
     pub password_2fa: String,
     pub password_hint: String,
     pub search_query: String,
@@ -35,7 +35,6 @@ pub struct OnixGramApp {
     pub api_id: i32,
     pub api_hash: String,
 }
-
 impl Default for OnixGramApp {
     fn default() -> Self {
         // Подгружаем .env файл в переменные окружения
@@ -65,9 +64,9 @@ impl Default for OnixGramApp {
         };
 
         Self {
-            country_code: "+7".to_string(),
-            phone_digits: vec![String::new(); 10],
-            code_digits: vec![String::new(); 5],
+            country_code: "+1".to_string(),
+            phone_number: String::new(),
+            auth_code: String::new(),
             password_2fa: String::new(),
             password_hint: String::new(),
             search_query: String::new(),
@@ -84,26 +83,27 @@ impl Default for OnixGramApp {
 
 impl OnixGramApp {
     pub fn send_phone_number(&mut self) {
-        let full_phone = format!("{}{}", self.country_code.trim(), self.phone_digits.join(""));
+        let clean_phone: String = self.phone_number.chars().filter(|c| c.is_ascii_digit()).collect();
+        let full_phone = format!("{}{}", self.country_code.trim(), clean_phone);
         if let Some(bridge) = &self.bridge {
             let req = json!({
                 "@type": "setAuthenticationPhoneNumber",
                 "phone_number": full_phone
             });
             let _ = bridge.tx_cmd.send(req.to_string());
-            self.status_log = format!("Sending phone number: {}", full_phone);
+            self.status_log = format!("Sending: {}", full_phone);
         }
     }
 
     pub fn send_auth_code(&mut self) {
-        let full_code = self.code_digits.join("");
+        let clean_code: String = self.auth_code.chars().filter(|c| c.is_ascii_digit()).collect();
         if let Some(bridge) = &self.bridge {
             let req = json!({
                 "@type": "checkAuthenticationCode",
-                "code": full_code
+                "code": clean_code
             });
             let _ = bridge.tx_cmd.send(req.to_string());
-            self.status_log = "Checking verification code...".to_string();
+            self.status_log = "Checking code...".to_string();
         }
     }
 
