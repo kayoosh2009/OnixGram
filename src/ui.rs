@@ -1,5 +1,5 @@
 use eframe::egui::{self, Color32, RichText, Rounding, Stroke, Vec2};
-use crate::{AuthStep, ChatItem, OnixGramApp};
+use crate::{AuthStep, OnixGramApp};
 
 pub fn apply_custom_theme(ctx: &egui::Context) {
     let mut visuals = egui::Visuals::dark();
@@ -17,15 +17,15 @@ pub fn apply_custom_theme(ctx: &egui::Context) {
     visuals.widgets.noninteractive.rounding = Rounding::same(10.0);
     visuals.widgets.inactive.rounding = Rounding::same(10.0);
     visuals.widgets.inactive.bg_fill = Color32::from_rgb(22, 22, 22);
-    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0, Color32::WHITE);
+    visuals.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
 
     visuals.widgets.hovered.rounding = Rounding::same(10.0);
     visuals.widgets.hovered.bg_fill = Color32::from_rgb(38, 38, 38);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0, Color32::WHITE);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
 
     visuals.widgets.active.rounding = Rounding::same(10.0);
     visuals.widgets.active.bg_fill = Color32::WHITE;
-    visuals.widgets.active.fg_stroke = Stroke::new(1.0, Color32::BLACK);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.0_f32, Color32::BLACK);
 
     ctx.set_visuals(visuals);
 }

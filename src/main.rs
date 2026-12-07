@@ -165,7 +165,11 @@ impl eframe::App for OnixGramApp {
                         } else if state == "authorizationStateReady" {
                             self.auth_step = AuthStep::Chats;
                             self.status_log = "Connected".to_string();
-                            self.refresh_chats();
+                            let req = json!({
+                                "@type": "getChats",
+                                "limit": 50
+                            });
+                            let _ = bridge.tx_cmd.send(req.to_string());
                         }
                     }
 
