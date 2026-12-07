@@ -3,6 +3,22 @@ const ENV = window.ENV || {};
 const API_ID = Number(ENV.API_ID) || 0;
 const API_HASH = ENV.API_HASH || "";
 
+// Инициализация GramJS клиента
+const { TelegramClient } = window.telegram || {};
+const { StringSession } = (window.telegram && window.telegram.sessions) || {};
+
+let client = null;
+let phoneCodeHashGlobal = "";
+let currentPhoneNumber = "";
+
+// Создаем сессию в памяти браузера
+if (TelegramClient && StringSession) {
+  const savedSession = localStorage.getItem("tg_session") || "";
+  client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
+    connectionRetries: 5,
+  });
+}
+
 // Переключение темы (Dark / Light)
 const themeLink = document.getElementById("theme-link");
 const themeBtn = document.getElementById("theme-toggle");
@@ -126,66 +142,134 @@ otpDigits.forEach((input, index) => {
   });
 });
 
-// Отправка запроса на получение кода
-btnSendCode.addEventListener("click", () => {
+// Реальная отправка запроса на получение кода в Telegram
+btnSendCode.addEventListener("click", async () => {
   const fullPhone = iti.getNumber();
   if (!fullPhone || !iti.isValidNumber()) {
     showStatus("Please enter a valid phone number.", true);
     return;
   }
-  
-  showStatus("Connecting and sending code...");
 
-  // Имитируем успешную отправку
-  setTimeout(() => {
+  if (!client) {
+    showStatus("Telegram library not loaded. Check connection.", true);
+    return;
+  }
+
+  currentPhoneNumber = fullPhone;
+  showStatus("Connecting to Telegram servers...");
+
+  try {
+    if (!client.connected) {
+      await client.connect();
+    }
+
+    showStatus("Sending code to your Telegram...");
+    const res = await client.sendCode(
+      {
+        apiId: API_ID,
+        apiHash: API_HASH,
+      },
+      currentPhoneNumber
+    );
+
+    phoneCodeHashGlobal = res.phoneCodeHash;
+
+    // Переключаем на ввод 5 цифр
     stepPhone.classList.add("hidden");
     stepCode.classList.remove("hidden");
     statusBox.classList.add("hidden");
     otpDigits[0].focus();
-  }, 500);
+  } catch (err) {
+    console.error(err);
+    showStatus(err.message || "Failed to send code.", true);
+  }
 });
 
-// Когда все 5 цифр введены
-function onCodeComplete(code) {
+// Реальная проверка кода из 5 ячеек
+async function onCodeComplete(code) {
   showStatus("Verifying code: " + code + "...");
 
-  setTimeout(() => {
-    // ДЕМО-ПЕРЕКЛЮЧАТЕЛЬ: Поставь true, чтобы протестировать 2FA экран
-    const has2FA = false; 
+  try {
+    await client.signInUser(
+      {
+        apiId: API_ID,
+        apiHash: API_HASH,
+      },
+      {
+        phoneNumber: currentPhoneNumber,
+        phoneCodeHash: phoneCodeHashGlobal,
+        phoneCode: code,
+        onError: (err) => {
+          throw err;
+        },
+      }
+    );
 
-    if (has2FA) {
+    // Успешный вход без 2FA
+    localStorage.setItem("tg_session", client.session.save());
+    stepCode.classList.add("hidden");
+    stepSecurity.classList.remove("hidden");
+    statusBox.classList.add("hidden");
+    startSecurityRedirectCountdown();
+  } catch (err) {
+    // Если Telegram требует пароль двухфакторки (SESSION_PASSWORD_NEEDED)
+    if (err.message && err.message.includes("SESSION_PASSWORD_NEEDED")) {
       stepCode.classList.add("hidden");
       stepPassword.classList.remove("hidden");
       statusBox.classList.add("hidden");
 
-      // Показываем подсказку (если Telegram вернул хинт)
-      const hint = "Favorite pet's name";
-      if (hint) {
-        hintVal.textContent = hint;
-        passwordHint.classList.remove("hidden");
+      try {
+        const pwdSummary = await client.invoke(new telegram.Api.account.GetPassword());
+        if (pwdSummary && pwdSummary.hint) {
+          hintVal.textContent = pwdSummary.hint;
+          passwordHint.classList.remove("hidden");
+        }
+      } catch (hintErr) {
+        console.warn("Could not fetch password hint:", hintErr);
       }
+
       passwordInput.focus();
     } else {
-      // Если 2FA не включен — показываем предупреждение безопасности
-      stepCode.classList.add("hidden");
-      stepSecurity.classList.remove("hidden");
-      statusBox.classList.add("hidden");
-      startSecurityRedirectCountdown();
+      console.error(err);
+      showStatus(err.message || "Invalid code. Please try again.", true);
     }
-  }, 700);
+  }
 }
 
-// Отправка 2FA пароля
-btnVerifyPassword.addEventListener("click", () => {
+// Реальная проверка 2FA пароля
+btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
     showStatus("Please enter your password.", true);
     return;
   }
-  showStatus("Authorizing...");
-  setTimeout(() => {
+
+  showStatus("Verifying 2FA password...");
+
+  try {
+    await client.signInUser(
+      {
+        apiId: API_ID,
+        apiHash: API_HASH,
+      },
+      {
+        phoneNumber: currentPhoneNumber,
+        phoneCodeHash: phoneCodeHashGlobal,
+        phoneCode: Array.from(otpDigits).map(i => i.value).join(""),
+        password: async () => password,
+        onError: (err) => {
+          throw err;
+        },
+      }
+    );
+
+    // Успешный вход с 2FA
+    localStorage.setItem("tg_session", client.session.save());
     window.location.href = "app/chats.html";
-  }, 600);
+  } catch (err) {
+    console.error(err);
+    showStatus(err.message || "Invalid 2FA password.", true);
+  }
 });
 
 // Таймер редиректа на страницу чатов
