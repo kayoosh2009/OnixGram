@@ -1,27 +1,36 @@
 mod tdlib;
+mod ui;
 
 use eframe::egui;
-
 use serde_json::json;
 use tdlib::TelegramBridge;
 
+#[derive(Clone)]
+pub struct ChatItem {
+    pub id: i64,
+    pub title: String,
+    pub last_message: String,
+}
+
 #[derive(PartialEq)]
-enum AuthStep {
+pub enum AuthStep {
     Phone,
     Code,
     Password,
-    Success,
+    Chats,
 }
 
-struct OnixGramApp {
-    phone_number: String,
-    auth_code: String,
-    password_2fa: String,
-    auth_step: AuthStep,
-    status_log: String,
-    bridge: Option<TelegramBridge>,
-    api_id: i32,
-    api_hash: String,
+pub struct OnixGramApp {
+    pub phone_number: String,
+    pub auth_code: String,
+    pub password_2fa: String,
+    pub password_hint: String,
+    pub chats: Vec<ChatItem>,
+    pub auth_step: AuthStep,
+    pub status_log: String,
+    pub bridge: Option<TelegramBridge>,
+    pub api_id: i32,
+    pub api_hash: String,
 }
 
 impl Default for OnixGramApp {
