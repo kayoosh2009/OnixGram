@@ -3,23 +3,24 @@ const ENV = window.ENV || {};
 const API_ID = Number(ENV.API_ID) || 0;
 const API_HASH = ENV.API_HASH || "";
 
-// Инициализация GramJS клиента
-const tg = window.telegram || window.GramJS || {};
-const TelegramClient = tg.TelegramClient;
-const StringSession = (tg.sessions && tg.sessions.StringSession) || tg.StringSession;
-
-let client = null;
+// Инициализация MTProto клиента
+let mtproto = null;
 let phoneCodeHashGlobal = "";
 let currentPhoneNumber = "";
 
-// Создаем сессию в памяти браузера
-if (TelegramClient && StringSession) {
-  const savedSession = localStorage.getItem("tg_session") || "";
-  client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
-    connectionRetries: 5,
-  });
-} else {
-  console.warn("Telegram library not found on window object yet.");
+try {
+  const MTProto = window.MTProto || (window.MTProtoCore && window.MTProtoCore.default) || window.mtproto;
+  if (MTProto) {
+    mtproto = new MTProto({
+      api_id: API_ID,
+      api_hash: API_HASH,
+      storageOptions: {
+        instance: window.localStorage,
+      },
+    });
+  }
+} catch (e) {
+  console.error("MTProto init error:", e);
 }
 
 // Переключение темы (Dark / Light)
@@ -153,38 +154,32 @@ btnSendCode.addEventListener("click", async () => {
     return;
   }
 
-  if (!client) {
-    showStatus("Telegram library not loaded. Check connection.", true);
+  if (!mtproto) {
+    showStatus("MTProto library not ready. Please refresh page.", true);
     return;
   }
 
   currentPhoneNumber = fullPhone;
-  showStatus("Connecting to Telegram servers...");
+  showStatus("Sending code to your Telegram...");
 
   try {
-    if (!client.connected) {
-      await client.connect();
-    }
-
-    showStatus("Sending code to your Telegram...");
-    const res = await client.sendCode(
-      {
-        apiId: API_ID,
-        apiHash: API_HASH,
+    const result = await mtproto.call("auth.sendCode", {
+      phone_number: currentPhoneNumber,
+      settings: {
+        _: "codeSettings",
       },
-      currentPhoneNumber
-    );
+    });
 
-    phoneCodeHashGlobal = res.phoneCodeHash;
+    phoneCodeHashGlobal = result.phone_code_hash;
 
-    // Переключаем на ввод 5 цифр
+    // Переключаем интерфейс на 5 ячеек
     stepPhone.classList.add("hidden");
     stepCode.classList.remove("hidden");
     statusBox.classList.add("hidden");
     otpDigits[0].focus();
   } catch (err) {
     console.error(err);
-    showStatus(err.message || "Failed to send code.", true);
+    showStatus(err.error_message || err.message || "Failed to send code.", true);
   }
 });
 
@@ -193,48 +188,40 @@ async function onCodeComplete(code) {
   showStatus("Verifying code: " + code + "...");
 
   try {
-    await client.signInUser(
-      {
-        apiId: API_ID,
-        apiHash: API_HASH,
-      },
-      {
-        phoneNumber: currentPhoneNumber,
-        phoneCodeHash: phoneCodeHashGlobal,
-        phoneCode: code,
-        onError: (err) => {
-          throw err;
-        },
-      }
-    );
+    await mtproto.call("auth.signIn", {
+      phone_number: currentPhoneNumber,
+      phone_code_hash: phoneCodeHashGlobal,
+      phone_code: code,
+    });
 
     // Успешный вход без 2FA
-    localStorage.setItem("tg_session", client.session.save());
     stepCode.classList.add("hidden");
     stepSecurity.classList.remove("hidden");
     statusBox.classList.add("hidden");
     startSecurityRedirectCountdown();
   } catch (err) {
-    // Если Telegram требует пароль двухфакторки (SESSION_PASSWORD_NEEDED)
-    if (err.message && err.message.includes("SESSION_PASSWORD_NEEDED")) {
+    const errMsg = err.error_message || err.message || "";
+
+    // Если аккаунт защищен 2FA
+    if (errMsg.includes("SESSION_PASSWORD_NEEDED")) {
       stepCode.classList.add("hidden");
       stepPassword.classList.remove("hidden");
       statusBox.classList.add("hidden");
 
       try {
-        const pwdSummary = await client.invoke(new telegram.Api.account.GetPassword());
-        if (pwdSummary && pwdSummary.hint) {
-          hintVal.textContent = pwdSummary.hint;
+        const pwdInfo = await mtproto.call("account.getPassword");
+        if (pwdInfo && pwdInfo.hint) {
+          hintVal.textContent = pwdInfo.hint;
           passwordHint.classList.remove("hidden");
         }
       } catch (hintErr) {
-        console.warn("Could not fetch password hint:", hintErr);
+        console.warn("Could not read hint:", hintErr);
       }
 
       passwordInput.focus();
     } else {
       console.error(err);
-      showStatus(err.message || "Invalid code. Please try again.", true);
+      showStatus(errMsg || "Invalid code.", true);
     }
   }
 }
@@ -247,31 +234,21 @@ btnVerifyPassword.addEventListener("click", async () => {
     return;
   }
 
-  showStatus("Verifying 2FA password...");
+  showStatus("Checking 2FA password...");
 
   try {
-    await client.signInUser(
-      {
-        apiId: API_ID,
-        apiHash: API_HASH,
-      },
-      {
-        phoneNumber: currentPhoneNumber,
-        phoneCodeHash: phoneCodeHashGlobal,
-        phoneCode: Array.from(otpDigits).map(i => i.value).join(""),
-        password: async () => password,
-        onError: (err) => {
-          throw err;
-        },
-      }
-    );
+    const pwdInfo = await mtproto.call("account.getPassword");
+    // Вычисляем SRP хеш пароля для Telegram 2FA
+    const passwordHash = await mtproto.crypto.getSRPPasswordHash(password, pwdInfo);
 
-    // Успешный вход с 2FA
-    localStorage.setItem("tg_session", client.session.save());
+    await mtproto.call("auth.checkPassword", {
+      password: passwordHash,
+    });
+
     window.location.href = "app/chats.html";
   } catch (err) {
     console.error(err);
-    showStatus(err.message || "Invalid 2FA password.", true);
+    showStatus(err.error_message || err.message || "Invalid password.", true);
   }
 });
 
