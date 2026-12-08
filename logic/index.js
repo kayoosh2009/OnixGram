@@ -191,33 +191,30 @@ btnSendCode.addEventListener("click", async () => {
   }
 });
 
-// Проверка 5-значного кода
+// Прямой вызов авторизации в Telegram API
 async function onCodeComplete(code) {
   showStatus("Verifying code: " + code + "...");
 
   try {
-    await client.signInUser(
-      {
-        apiId: API_ID,
-        apiHash: API_HASH,
-      },
-      {
+    const userAuth = await client.invoke(
+      new tg.Api.auth.SignIn({
         phoneNumber: currentPhoneNumber,
         phoneCodeHash: phoneCodeHashGlobal,
         phoneCode: code,
-        onError: (err) => {
-          throw err;
-        },
-      }
+      })
     );
 
+    // Успешный вход без 2FA
     localStorage.setItem("tg_session", client.session.save());
     stepCode.classList.add("hidden");
     stepSecurity.classList.remove("hidden");
     statusBox.classList.add("hidden");
     startSecurityRedirectCountdown();
   } catch (err) {
-    if (err.message && err.message.includes("SESSION_PASSWORD_NEEDED")) {
+    const errMsg = err.message || err.errorMessage || "";
+
+    // Telegram просит пароль двухфакторной аутентификации (2FA)
+    if (errMsg.includes("SESSION_PASSWORD_NEEDED")) {
       stepCode.classList.add("hidden");
       stepPassword.classList.remove("hidden");
       statusBox.classList.add("hidden");
@@ -234,13 +231,13 @@ async function onCodeComplete(code) {
 
       passwordInput.focus();
     } else {
-      console.error(err);
-      showStatus(err.message || "Invalid code. Please try again.", true);
+      console.error("Auth error:", err);
+      showStatus(errMsg || "Invalid code. Please try again.", true);
     }
   }
 }
 
-// Проверка 2FA пароля
+// Прямая проверка 2FA пароля через GramJS
 btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
@@ -251,16 +248,14 @@ btnVerifyPassword.addEventListener("click", async () => {
   showStatus("Verifying 2FA password...");
 
   try {
-    await client.signInUser(
+    // Встроенный метод GramJS для расчета SRP хэша и входа с паролем
+    await client.signInWithPassword(
       {
         apiId: API_ID,
         apiHash: API_HASH,
       },
       {
-        phoneNumber: currentPhoneNumber,
-        phoneCodeHash: phoneCodeHashGlobal,
-        phoneCode: Array.from(otpDigits).map(i => i.value).join(""),
-        password: async () => password,
+        password: password,
         onError: (err) => {
           throw err;
         },
@@ -270,10 +265,11 @@ btnVerifyPassword.addEventListener("click", async () => {
     localStorage.setItem("tg_session", client.session.save());
     window.location.href = "app/chats.html";
   } catch (err) {
-    console.error(err);
+    console.error("2FA error:", err);
     showStatus(err.message || "Invalid 2FA password.", true);
   }
 });
+
 // Таймер редиректа на страницу чатов
 let countdownTimer;
 function startSecurityRedirectCountdown() {
