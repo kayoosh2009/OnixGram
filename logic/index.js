@@ -25,31 +25,6 @@ if (TelegramClient && StringSession && API_ID && API_HASH) {
   }
 }
 
-// Переключение темы (Dark / Light)
-const themeLink = document.getElementById("theme-link");
-const themeBtn = document.getElementById("theme-toggle");
-const themeIcon = document.getElementById("theme-icon");
-
-// Проверяем сохраненную тему или системные настройки
-let currentTheme = localStorage.getItem("app_theme") || "dark";
-applyTheme(currentTheme);
-
-themeBtn.addEventListener("click", () => {
-  currentTheme = currentTheme === "dark" ? "light" : "dark";
-  applyTheme(currentTheme);
-});
-
-function applyTheme(theme) {
-  if (theme === "light") {
-    themeLink.setAttribute("href", "style/light.css");
-    themeIcon.src = "assets/icons/dark.png";
-  } else {
-    themeLink.setAttribute("href", "style/dark.css");
-    themeIcon.src = "assets/icons/light.png";
-  }
-  localStorage.setItem("app_theme", theme);
-}
-
 // UI элементы формы авторизации
 const stepPhone = document.getElementById("step-phone");
 const stepCode = document.getElementById("step-code");
@@ -103,50 +78,8 @@ btnBackToPhone.addEventListener("click", () => {
   otpDigits.forEach(input => (input.value = ""));
 });
 
-// Автопереключение и логика 5 ячеек кода
-otpDigits.forEach((input, index) => {
-  // Ввод цифры
-  input.addEventListener("input", (e) => {
-    const val = e.target.value.replace(/\D/g, "");
-    e.target.value = val ? val[0] : "";
-
-    if (val && index < otpDigits.length - 1) {
-      otpDigits[index + 1].focus();
-    }
-
-    // Проверяем, заполнились ли все 5 ячеек
-    const fullCode = Array.from(otpDigits).map(i => i.value).join("");
-    if (fullCode.length === 5) {
-      onCodeComplete(fullCode);
-    }
-  });
-
-  // Удаление назад
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Backspace" && !input.value && index > 0) {
-      otpDigits[index - 1].focus();
-    }
-  });
-
-  // Вставка целого кода (Ctrl+V / Cmd+V)
-  input.addEventListener("paste", (e) => {
-    e.preventDefault();
-    const pasteData = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "");
-    if (!pasteData) return;
-
-    pasteData.slice(0, 5).split("").forEach((char, i) => {
-      if (otpDigits[i]) otpDigits[i].value = char;
-    });
-
-    const nextIndex = Math.min(pasteData.length, 4);
-    otpDigits[nextIndex].focus();
-
-    const fullCode = Array.from(otpDigits).map(i => i.value).join("");
-    if (fullCode.length === 5) {
-      onCodeComplete(fullCode);
-    }
-  });
-});
+// Инициализируем модуль 5 ячеек
+setupOtpInputs(otpDigits, onCodeComplete);
 
 // Отправка запроса на получение кода
 btnSendCode.addEventListener("click", async () => {
@@ -237,7 +170,7 @@ async function onCodeComplete(code) {
   }
 }
 
-// Прямая проверка 2FA пароля через GramJS
+// Прямая проверка 2FA облачного пароля
 btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
@@ -248,25 +181,14 @@ btnVerifyPassword.addEventListener("click", async () => {
   showStatus("Verifying 2FA password...");
 
   try {
-    // Встроенный метод GramJS для расчета SRP хэша и входа с паролем
-    await client.signInWithPassword(
-      {
-        apiId: API_ID,
-        apiHash: API_HASH,
-      },
-      {
-        password: password,
-        onError: (err) => {
-          throw err;
-        },
-      }
-    );
+    // Нативный метод GramJS: сам вычисляет SRP хэш без повторного запроса SMS-кода
+    await client.checkPassword({ password: password });
 
     localStorage.setItem("tg_session", client.session.save());
     window.location.href = "app/chats.html";
   } catch (err) {
     console.error("2FA error:", err);
-    showStatus(err.message || "Invalid 2FA password.", true);
+    showStatus(err.errorMessage || err.message || "Invalid 2FA password.", true);
   }
 });
 
