@@ -170,7 +170,7 @@ async function onCodeComplete(code) {
   }
 }
 
-// Прямая проверка 2FA облачного пароля
+// Прямая проверка 2FA облачного пароля через SRP
 btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
@@ -181,9 +181,35 @@ btnVerifyPassword.addEventListener("click", async () => {
   showStatus("Verifying 2FA password...");
 
   try {
-    // Нативный метод GramJS: сам вычисляет SRP хэш без повторного запроса SMS-кода
-    await client.checkPassword({ password: password });
+    // Получаем функцию расчета SRP-хэша из GramJS
+    const computeSRP =
+      tg.computeCheckPassword ||
+      (tg.Password && tg.Password.computeCheckPassword) ||
+      (tg.helpers && tg.helpers.computeCheckPassword);
 
+    if (!computeSRP) {
+      throw new Error("SRP password algorithm not found in GramJS bundle.");
+    }
+
+    // Запрашиваем параметры соли и алгоритма у Telegram
+    const pwdSummary = await client.invoke(new tg.Api.account.GetPassword());
+
+    // Вычисляем SRP хэш
+    let passwordSrp;
+    try {
+      passwordSrp = await computeSRP(pwdSummary, password);
+    } catch {
+      passwordSrp = await computeSRP(password, pwdSummary);
+    }
+
+    // Отправляем вычисленный хэш в Telegram
+    await client.invoke(
+      new tg.Api.auth.CheckPassword({
+        password: passwordSrp,
+      })
+    );
+
+    // Сохраняем готовую авторизованную сессию
     localStorage.setItem("tg_session", client.session.save());
     window.location.href = "app/chats.html";
   } catch (err) {
