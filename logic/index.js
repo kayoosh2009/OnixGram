@@ -11,6 +11,7 @@ const StringSession = (tg.sessions && tg.sessions.StringSession) || tg.StringSes
 let client = null;
 let phoneCodeHashGlobal = "";
 let currentPhoneNumber = "";
+let savedPhoneCode = "";
 
 if (TelegramClient && StringSession && API_ID && API_HASH) {
   try {
@@ -127,6 +128,7 @@ btnSendCode.addEventListener("click", async () => {
 // Прямой вызов авторизации в Telegram API
 async function onCodeComplete(code) {
   showStatus("Verifying code: " + code + "...");
+  savedPhoneCode = code;
 
   try {
     const userAuth = await client.invoke(
@@ -170,7 +172,7 @@ async function onCodeComplete(code) {
   }
 }
 
-// Прямая проверка 2FA облачного пароля через SRP
+// Проверка 2FA пароля через встроенный SRP-механизм GramJS
 btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
@@ -181,35 +183,23 @@ btnVerifyPassword.addEventListener("click", async () => {
   showStatus("Verifying 2FA password...");
 
   try {
-    // Получаем функцию расчета SRP-хэша из GramJS
-    const computeSRP =
-      tg.computeCheckPassword ||
-      (tg.Password && tg.Password.computeCheckPassword) ||
-      (tg.helpers && tg.helpers.computeCheckPassword);
-
-    if (!computeSRP) {
-      throw new Error("SRP password algorithm not found in GramJS bundle.");
-    }
-
-    // Запрашиваем параметры соли и алгоритма у Telegram
-    const pwdSummary = await client.invoke(new tg.Api.account.GetPassword());
-
-    // Вычисляем SRP хэш
-    let passwordSrp;
-    try {
-      passwordSrp = await computeSRP(pwdSummary, password);
-    } catch {
-      passwordSrp = await computeSRP(password, pwdSummary);
-    }
-
-    // Отправляем вычисленный хэш в Telegram
-    await client.invoke(
-      new tg.Api.auth.CheckPassword({
-        password: passwordSrp,
-      })
+    // Передаем и сохраненный код, и пароль: GramJS сам выполнит расчет SRP
+    await client.signInUser(
+      {
+        apiId: API_ID,
+        apiHash: API_HASH,
+      },
+      {
+        phoneNumber: () => currentPhoneNumber,
+        phoneCodeHash: () => phoneCodeHashGlobal,
+        phoneCode: () => savedPhoneCode,
+        password: () => password,
+        onError: (err) => {
+          throw err;
+        },
+      }
     );
 
-    // Сохраняем готовую авторизованную сессию
     localStorage.setItem("tg_session", client.session.save());
     window.location.href = "app/chats.html";
   } catch (err) {
