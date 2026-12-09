@@ -14,12 +14,15 @@ if (themeBtn) {
 }
 
 function applyTheme(theme) {
+  const prefix = window.location.pathname.includes("/app/") ? "../" : "";
+  document.documentElement.setAttribute("data-theme", theme);
+
   if (theme === "light") {
-    themeLink.setAttribute("href", "style/light.css");
-    themeIcon.src = "assets/icons/dark.png";
+    if (themeLink) themeLink.setAttribute("href", prefix + "style/light.css");
+    if (themeIcon) themeIcon.src = prefix + "assets/icons/dark.png";
   } else {
-    themeLink.setAttribute("href", "style/dark.css");
-    themeIcon.src = "assets/icons/light.png";
+    if (themeLink) themeLink.setAttribute("href", prefix + "style/dark.css");
+    if (themeIcon) themeIcon.src = prefix + "assets/icons/light.png";
   }
   localStorage.setItem("app_theme", theme);
 }
