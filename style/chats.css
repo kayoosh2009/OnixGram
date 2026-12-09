@@ -1,29 +1,14 @@
 :root {
-  --bg-app: #0e1621;
-  --bg-sidebar: #17212b;
-  --bg-hover: #202b36;
-  --bg-active: #2b5278;
-  --bg-msg-in: #182533;
-  --bg-msg-out: #2b5278;
-  --border-color: #101921;
-  --text-main: #f5f5f5;
-  --text-muted: #7f91a4;
-  --accent: #5288c1;
-  --input-bg: #242f3d;
-}
-
-[data-theme="light"] {
-  --bg-app: #e7ebf0;
-  --bg-sidebar: #ffffff;
-  --bg-hover: #f1f3f5;
-  --bg-active: #419fd9;
-  --bg-msg-in: #ffffff;
-  --bg-msg-out: #effdde;
-  --border-color: #dce1e6;
-  --text-main: #1c242b;
-  --text-muted: #707579;
-  --accent: #3390ec;
-  --input-bg: #f4f4f5;
+  --bg-app: var(--bg-color);
+  --bg-sidebar: var(--bg-color);
+  --bg-hover: var(--sidebar-hover);
+  --bg-active: var(--accent);
+  --bg-msg-in: var(--msg-in-bg);
+  --bg-msg-out: var(--msg-out-bg);
+  --border-color: var(--input-border);
+  --text-main: var(--text-primary);
+  --text-muted: var(--text-secondary);
+  --chat-frame: var(--card-border);
 }
 
 * {
@@ -55,9 +40,11 @@ body {
   width: 340px;
   min-width: 280px;
   background: var(--bg-sidebar);
-  border-right: 1px solid var(--border-color);
+  border-right: 1.5px solid var(--chat-frame);
+  box-shadow: 2px 0 20px rgba(119, 70, 198, 0.18);
   display: flex;
   flex-direction: column;
+  z-index: 10;
 }
 
 .sidebar-header {
@@ -65,7 +52,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1.5px solid var(--chat-frame);
 }
 
 .user-profile {
