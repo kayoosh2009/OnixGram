@@ -11,12 +11,11 @@ const StringSession = (tg.sessions && tg.sessions.StringSession) || tg.StringSes
 let client = null;
 let phoneCodeHashGlobal = "";
 let currentPhoneNumber = "";
-let savedPhoneCode = "";
 
 if (TelegramClient && StringSession && API_ID && API_HASH) {
   try {
-    const savedSession = localStorage.getItem("tg_session") || "";
-    client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
+    // На экране входа всегда стартуем с пустой сессией, чтобы не ловить CONNECTION_NOT_INITED
+    client = new TelegramClient(new StringSession(""), API_ID, API_HASH, {
       connectionRetries: 5,
       useWSS: true,
     });
@@ -128,7 +127,6 @@ btnSendCode.addEventListener("click", async () => {
 // Прямой вызов авторизации в Telegram API
 async function onCodeComplete(code) {
   showStatus("Verifying code: " + code + "...");
-  savedPhoneCode = code;
 
   try {
     const userAuth = await client.invoke(
@@ -172,7 +170,7 @@ async function onCodeComplete(code) {
   }
 }
 
-// Проверка 2FA пароля через встроенный SRP-механизм GramJS
+// Проверка 2FA пароля через нативный signInWithPassword
 btnVerifyPassword.addEventListener("click", async () => {
   const password = passwordInput.value.trim();
   if (!password) {
@@ -183,17 +181,13 @@ btnVerifyPassword.addEventListener("click", async () => {
   showStatus("Verifying 2FA password...");
 
   try {
-    // Передаем и сохраненный код, и пароль: GramJS сам выполнит расчет SRP
-    await client.signInUser(
+    await client.signInWithPassword(
       {
         apiId: API_ID,
         apiHash: API_HASH,
       },
       {
-        phoneNumber: () => currentPhoneNumber,
-        phoneCodeHash: () => phoneCodeHashGlobal,
-        phoneCode: () => savedPhoneCode,
-        password: () => password,
+        password: async () => password,
         onError: (err) => {
           throw err;
         },
