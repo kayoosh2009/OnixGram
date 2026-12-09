@@ -260,10 +260,13 @@ input:focus {
 .btn.primary {
   background-color: var(--accent);
   color: #ffffff;
+  border: 1px solid var(--card-border);
+  box-shadow: 0 4px 16px rgba(119, 70, 198, 0.25);
 }
 
 .btn.primary:hover {
   background-color: var(--accent-hover);
+  box-shadow: 0 6px 20px rgba(119, 70, 198, 0.35);
 }
 
 .btn.text-only {
