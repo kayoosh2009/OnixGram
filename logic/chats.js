@@ -1,0 +1,138 @@
+// Основная логика работы с чатами через GramJS
+const ENV = window.ENV || {};
+const API_ID = Number(ENV.API_ID) || 0;
+const API_HASH = ENV.API_HASH || "";
+
+const tg = window.telegram || {};
+const TelegramClient = tg.TelegramClient;
+const StringSession = (tg.sessions && tg.sessions.StringSession) || tg.StringSession;
+
+const savedSession = localStorage.getItem("tg_session");
+if (!savedSession) {
+  window.location.href = "../index.html";
+}
+
+let client = null;
+let allDialogs = [];
+let activeDialog = null;
+
+const searchInput = document.getElementById("chat-search");
+const messageForm = document.getElementById("message-form");
+const messageInput = document.getElementById("message-input");
+const logoutBtn = document.getElementById("btn-logout");
+
+async function initTelegramChats() {
+  if (!TelegramClient || !API_ID || !API_HASH) {
+    alert("Missing GramJS or API credentials.");
+    return;
+  }
+
+  client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
+    connectionRetries: 5,
+    useWSS: true,
+  });
+
+  try {
+    await client.connect();
+    const me = await client.getMe();
+    ChatsUI.renderMe(me);
+
+    allDialogs = await client.getDialogs({ limit: 40 });
+    ChatsUI.renderChatList(allDialogs, null, selectDialog);
+
+    // Подписка на новые сообщения в реальном времени
+    if (tg.events && tg.events.NewMessage) {
+      client.addEventHandler((event) => {
+        const msg = event.message;
+        if (!msg) return;
+
+        if (activeDialog && String(msg.chatId) === String(activeDialog.id)) {
+          ChatsUI.appendMessage(msg, true);
+        }
+        refreshDialogsList();
+      }, new tg.events.NewMessage({}));
+    }
+  } catch (err) {
+    console.error("Chats init error:", err);
+    if (String(err.message || "").includes("AUTH_KEY")) {
+      localStorage.removeItem("tg_session");
+      window.location.href = "../index.html";
+    }
+  }
+}
+
+async function refreshDialogsList() {
+  try {
+    allDialogs = await client.getDialogs({ limit: 40 });
+    const filter = searchInput.value.trim().toLowerCase();
+    const filtered = filter
+      ? allDialogs.filter((d) => (d.title || "").toLowerCase().includes(filter))
+      : allDialogs;
+    ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog);
+  } catch (e) {
+    console.warn("Refresh dialogs error:", e);
+  }
+}
+
+async function selectDialog(dialog) {
+  activeDialog = dialog;
+  ChatsUI.openChatHeader(dialog);
+  ChatsUI.renderChatList(allDialogs, dialog.id, selectDialog);
+
+  const container = document.getElementById("messages-container");
+  container.innerHTML = '<div class="loading-state">Loading messages...</div>';
+
+  try {
+    const messages = await client.getMessages(dialog.entity, { limit: 40 });
+    ChatsUI.renderMessages(messages);
+    messageInput.focus();
+  } catch (err) {
+    console.error("Load messages error:", err);
+    container.innerHTML = '<div class="loading-state">Failed to load messages</div>';
+  }
+}
+
+// Поиск по списку чатов
+searchInput.addEventListener("input", () => {
+  const query = searchInput.value.trim().toLowerCase();
+  const filtered = allDialogs.filter((d) =>
+    (d.title || d.name || "").toLowerCase().includes(query)
+  );
+  ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog);
+});
+
+// Отправка сообщения
+messageForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!activeDialog) return;
+
+  const text = messageInput.value.trim();
+  if (!text) return;
+
+  messageInput.value = "";
+
+  try {
+    const sentMsg = await client.sendMessage(activeDialog.entity, { message: text });
+    ChatsUI.appendMessage(sentMsg, true);
+    refreshDialogsList();
+  } catch (err) {
+    console.error("Send error:", err);
+    messageInput.value = text;
+  }
+});
+
+// Выход из аккаунта
+logoutBtn.addEventListener("click", async () => {
+  try {
+    if (client && client.connected) {
+      await client.invoke(new tg.Api.auth.LogOut());
+    }
+  } catch (e) {
+    console.warn("LogOut API skipped:", e);
+  } finally {
+    localStorage.removeItem("tg_session");
+    window.location.href = "../index.html";
+  }
+});
+
+initTelegramChats();

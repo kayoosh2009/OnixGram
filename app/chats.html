@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Telegram Client — Chats</title>
+  <link rel="stylesheet" href="../style/chats.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Левая панель: профиль и список чатов -->
+    <aside class="sidebar">
+      <header class="sidebar-header">
+        <div class="user-profile">
+          <div class="avatar avatar-me" id="me-avatar">?</div>
+          <div class="user-meta">
+            <span class="user-name" id="me-name">Loading...</span>
+            <span class="user-status" id="me-username">Connecting...</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="theme-toggle" class="icon-btn" title="Toggle theme">
+            <img id="theme-icon" src="../assets/icons/light.png" alt="Theme" />
+          </button>
+          <button id="btn-logout" class="icon-btn logout-btn" title="Log out">⎋</button>
+        </div>
+      </header>
+
+      <div class="search-box">
+        <input type="text" id="chat-search" placeholder="Search chats..." autocomplete="off" />
+      </div>
+
+      <div class="chat-list" id="chat-list">
+        <div class="loading-state">Loading dialogs...</div>
+      </div>
+    </aside>
+
+    <!-- Правая панель: активный чат -->
+    <main class="chat-area">
+      <div class="empty-chat" id="empty-chat">
+        <div class="empty-badge">Select a chat to start messaging (◕‿◕)</div>
+      </div>
+
+      <div class="active-chat hidden" id="active-chat">
+        <header class="chat-header">
+          <div class="chat-peer">
+            <div class="avatar" id="peer-avatar">?</div>
+            <div class="peer-meta">
+              <h2 id="peer-title">Chat</h2>
+              <span id="peer-subtitle">...</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="messages-container" id="messages-container"></div>
+
+        <form class="message-composer" id="message-form">
+          <input
+            type="text"
+            id="message-input"
+            placeholder="Write a message..."
+            autocomplete="off"
+          />
+          <button type="submit" class="send-btn" id="btn-send">Send</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="../config.js"></script>
+  <script src="../lib/telegram.js"></script>
+  <script src="../logic/theme.js"></script>
+  <script src="../logic/chats-ui.js"></script>
+  <script src="../logic/chats.js"></script>
+</body>
+</html>
