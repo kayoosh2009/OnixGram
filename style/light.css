@@ -10,6 +10,11 @@
   --input-border: rgba(119, 70, 198, 0.45);
   --error: #d32f2f;
   --glow-shadow: 0 8px 30px rgba(119, 70, 198, 0.16);
+  --msg-in-bg: #f3f1f6;
+  --msg-in-border: rgba(119, 70, 198, 0.35);
+  --msg-out-bg: #7746c6;
+  --msg-out-text: #ffffff;
+  --sidebar-hover: rgba(119, 70, 198, 0.08);
 }
 
 * {
