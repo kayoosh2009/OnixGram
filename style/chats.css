@@ -121,11 +121,16 @@ body {
   width: 100%;
   padding: 8px 14px;
   border-radius: 20px;
-  border: none;
+  border: 1.5px solid var(--input-border);
   background: var(--input-bg);
   color: var(--text-main);
   outline: none;
   font-size: 14px;
+}
+
+.search-box input:focus {
+  border-color: var(--chat-frame);
+  box-shadow: 0 0 12px rgba(119, 70, 198, 0.3);
 }
 
 .chat-list {
@@ -268,7 +273,7 @@ body {
 .chat-header {
   padding: 10px 20px;
   background: var(--bg-sidebar);
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1.5px solid var(--chat-frame);
 }
 
 .chat-peer {
