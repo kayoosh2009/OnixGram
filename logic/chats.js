@@ -81,6 +81,38 @@ const searchInput = document.getElementById("chat-search");
 const messageForm = document.getElementById("message-form");
 const messageInput = document.getElementById("message-input");
 const logoutBtn = document.getElementById("btn-logout");
+const menuBtn = document.getElementById("btn-menu");
+const sideMenu = document.getElementById("side-menu");
+const actionBtn = document.getElementById("btn-action");
+const actionIcon = document.getElementById("composer-action-icon");
+
+// Открытие и закрытие шторки меню
+if (menuBtn && sideMenu) {
+  menuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sideMenu.classList.toggle("hidden");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!sideMenu.contains(e.target) && !menuBtn.contains(e.target)) {
+      sideMenu.classList.add("hidden");
+    }
+  });
+}
+
+// Динамическая смена иконки: mic.png если пусто, send.png если есть текст
+messageInput.addEventListener("input", () => {
+  const hasText = messageInput.value.trim().length > 0;
+  if (hasText) {
+    actionIcon.src = "../assets/icons/send.png";
+    actionIcon.alt = "Send";
+    actionBtn.title = "Send message";
+  } else {
+    actionIcon.src = "../assets/icons/mic.png";
+    actionIcon.alt = "Voice message";
+    actionBtn.title = "Voice message";
+  }
+});
 
 async function initTelegramChats() {
   if (!TelegramClient || !API_ID || !API_HASH) {
@@ -180,14 +212,18 @@ messageForm.addEventListener("submit", async (e) => {
   if (!text) return;
 
   messageInput.value = "";
+  actionIcon.src = "../assets/icons/mic.png";
+  actionIcon.alt = "Voice message";
+  actionBtn.title = "Voice message";
 
   try {
     const sentMsg = await client.sendMessage(activeDialog.entity, { message: text });
-    ChatsUI.appendMessage(sentMsg, true);
+    ChatsUI.appendMessage(sentMsg, true, loadMessageMedia);
     refreshDialogsList();
   } catch (err) {
     console.error("Send error:", err);
     messageInput.value = text;
+    actionIcon.src = "../assets/icons/send.png";
   }
 });
 
