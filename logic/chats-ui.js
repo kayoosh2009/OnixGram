@@ -156,8 +156,14 @@ const ChatsUI = {
     // Не рендерим пустые сообщения
     if (!text && !hasMedia) return;
 
+    // Железная защита от дубликатов
+    if (msg.id && container.querySelector(`.msg-row[data-msg-id="${msg.id}"]`)) {
+      return;
+    }
+
     const row = document.createElement("div");
     row.className = "msg-row " + (msg.out ? "out" : "in");
+    if (msg.id) row.dataset.msgId = String(msg.id);
 
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";

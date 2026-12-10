@@ -322,6 +322,9 @@ messageForm.addEventListener("submit", async (e) => {
 
   try {
     const sentMsg = await client.sendMessage(activeDialog.entity, { message: text });
+    if (sentMsg && sentMsg.id) {
+      currentLastMsgId = Math.max(currentLastMsgId, Number(sentMsg.id) || 0);
+    }
     ChatsUI.appendMessage(sentMsg, true, loadMessageMedia);
     refreshDialogsList();
   } catch (err) {
