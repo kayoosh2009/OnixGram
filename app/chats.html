@@ -13,24 +13,33 @@
     <!-- Левая панель: профиль и список чатов -->
     <aside class="sidebar">
       <header class="sidebar-header">
-        <div class="user-profile">
-          <div class="avatar avatar-me" id="me-avatar">?</div>
-          <div class="user-meta">
-            <span class="user-name" id="me-name">Loading...</span>
-            <span class="user-status" id="me-username">Connecting...</span>
-          </div>
+        <button id="btn-menu" class="icon-btn menu-btn" title="Menu">
+          <img src="../assets/icons/menu.png" alt="Menu" class="action-icon" />
+        </button>
+        <div class="search-box">
+          <input type="text" id="chat-search" placeholder="Search" autocomplete="off" />
         </div>
-        <div class="header-actions">
-          <button id="theme-toggle" class="icon-btn" title="Toggle theme">
-            <img id="theme-icon" src="../assets/icons/light.png" alt="Theme" />
+
+        <!-- Выпадающее меню профиля и настроек -->
+        <div id="side-menu" class="side-menu hidden">
+          <div class="menu-user-info">
+            <div class="avatar avatar-me" id="me-avatar">?</div>
+            <div class="menu-user-meta">
+              <span class="user-name" id="me-name">Loading...</span>
+              <span class="user-status" id="me-username">Connecting...</span>
+            </div>
+          </div>
+          <div class="menu-divider"></div>
+          <button id="theme-toggle" class="menu-item-btn">
+            <img id="theme-icon" src="../assets/icons/light.png" alt="Theme" class="menu-icon" />
+            <span>Switch Theme</span>
           </button>
-          <button id="btn-logout" class="icon-btn logout-btn" title="Log out">⎋</button>
+          <button id="btn-logout" class="menu-item-btn logout">
+            <span class="menu-icon">⎋</span>
+            <span>Log Out</span>
+          </button>
         </div>
       </header>
-
-      <div class="search-box">
-        <input type="text" id="chat-search" placeholder="Search chats..." autocomplete="off" />
-      </div>
 
       <div class="chat-list" id="chat-list">
         <div class="loading-state">Loading dialogs...</div>
@@ -63,7 +72,9 @@
             placeholder="Write a message..."
             autocomplete="off"
           />
-          <button type="submit" class="send-btn" id="btn-send">Send</button>
+          <button type="submit" class="composer-action-btn" id="btn-action" title="Voice message">
+            <img id="composer-action-icon" src="../assets/icons/mic.png" alt="Voice" class="composer-icon" />
+          </button>
         </form>
       </div>
     </main>
