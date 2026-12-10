@@ -409,11 +409,33 @@ body {
 .peer-meta h2 {
   font-size: 15px;
   font-weight: 600;
+  transition: text-shadow 0.3s ease, color 0.3s ease;
+}
+
+/* Пульсирующее фиолетовое сияние для тех, кто онлайн */
+.peer-meta h2.is-online {
+  color: #ffffff;
+  text-shadow: 0 0 10px #7746c6, 0 0 20px #8e58ea;
+  animation: purpleOnlinePulse 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes purpleOnlinePulse {
+  from {
+    text-shadow: 0 0 6px rgba(119, 70, 198, 0.7), 0 0 14px rgba(142, 88, 234, 0.5);
+  }
+  to {
+    text-shadow: 0 0 14px rgba(119, 70, 198, 1), 0 0 28px rgba(142, 88, 234, 0.9);
+  }
 }
 
 .peer-meta span {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+.peer-meta span.is-online {
+  color: #c7a4ff;
+  font-weight: 500;
 }
 
 .messages-container {
@@ -469,6 +491,47 @@ body {
   color: var(--text-muted);
   align-self: flex-end;
   margin-top: 3px;
+}
+
+/* Капсулы реакций под сообщениями */
+.msg-reactions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+  align-items: center;
+}
+
+.msg-reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background: rgba(119, 70, 198, 0.16);
+  border: 1px solid var(--chat-frame);
+  font-size: 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+  user-select: none;
+}
+
+.msg-reaction-pill:hover {
+  background: rgba(119, 70, 198, 0.35);
+  box-shadow: 0 0 12px rgba(119, 70, 198, 0.5);
+  transform: scale(1.06);
+}
+
+.reaction-emoji {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.reaction-count {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.95;
 }
 
 .message-composer {

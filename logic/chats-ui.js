@@ -110,16 +110,32 @@ const ChatsUI = {
     const isChannel = Boolean(dialog.isChannel && !dialog.isGroup);
     container.classList.toggle("is-channel", isChannel);
 
-    document.getElementById("peer-title").textContent = title;
+    const titleEl = document.getElementById("peer-title");
+    titleEl.textContent = title;
     const headerAvatar = document.getElementById("peer-avatar");
     headerAvatar.textContent = this.getInitials(title);
     if (avatarUrl) this.setAvatarImage(headerAvatar, avatarUrl);
 
-    document.getElementById("peer-subtitle").textContent = isChannel
-      ? "Channel"
-      : dialog.isGroup
-      ? "Group"
-      : "Direct chat";
+    // Проверка статуса «В сети» для фиолетового сияния
+    const isOnline = Boolean(
+      dialog.entity &&
+      dialog.entity.status &&
+      dialog.entity.status.className === "UserStatusOnline"
+    );
+    titleEl.classList.toggle("is-online", isOnline);
+
+    const subEl = document.getElementById("peer-subtitle");
+    if (isOnline) {
+      subEl.textContent = "online";
+      subEl.classList.add("is-online");
+    } else {
+      subEl.classList.remove("is-online");
+      subEl.textContent = isChannel
+        ? "Channel"
+        : dialog.isGroup
+        ? "Group"
+        : "Direct chat";
+    }
   },
 
   renderMessages(messages) {
@@ -166,6 +182,35 @@ const ChatsUI = {
       const textSpan = document.createElement("div");
       textSpan.textContent = text;
       bubble.append(textSpan);
+    }
+
+    // Рендер реакций под сообщением
+    if (msg.reactions && msg.reactions.results && msg.reactions.results.length > 0) {
+      const reactionsWrap = document.createElement("div");
+      reactionsWrap.className = "msg-reactions-wrap";
+
+      msg.reactions.results.forEach((r) => {
+        const emoji = r.reaction ? (r.reaction.emoticon || "❤️") : null;
+        if (!emoji) return;
+
+        const pill = document.createElement("div");
+        pill.className = "msg-reaction-pill";
+
+        const emojiSpan = document.createElement("span");
+        emojiSpan.className = "reaction-emoji";
+        emojiSpan.textContent = emoji;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "reaction-count";
+        countSpan.textContent = r.count;
+
+        pill.append(emojiSpan, countSpan);
+        reactionsWrap.append(pill);
+      });
+
+      if (reactionsWrap.children.length > 0) {
+        bubble.append(reactionsWrap);
+      }
     }
 
     const time = document.createElement("span");
