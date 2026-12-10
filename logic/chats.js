@@ -168,7 +168,7 @@ searchInput.addEventListener("input", () => {
   const filtered = allDialogs.filter((d) =>
     (d.title || d.name || "").toLowerCase().includes(query)
   );
-  ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog);
+  ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog, loadAvatar);
 });
 
 // Отправка сообщения
