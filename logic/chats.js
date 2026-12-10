@@ -16,6 +16,67 @@ let client = null;
 let allDialogs = [];
 let activeDialog = null;
 
+const avatarCache = new Map();
+const mediaCache = new Map();
+
+async function loadAvatar(entity, targetEl) {
+  if (!entity || !client) return;
+  const key = String(entity.id || entity.userId || "");
+  if (avatarCache.has(key)) {
+    const url = avatarCache.get(key);
+    if (url) ChatsUI.setAvatarImage(targetEl, url);
+    return;
+  }
+
+  try {
+    const buffer = await client.downloadProfilePhoto(entity, { isBig: false });
+    if (buffer && buffer.length > 0) {
+      const blob = new Blob([buffer], { type: "image/jpeg" });
+      const url = URL.createObjectURL(blob);
+      avatarCache.set(key, url);
+      ChatsUI.setAvatarImage(targetEl, url);
+    } else {
+      avatarCache.set(key, null);
+    }
+  } catch {
+    avatarCache.set(key, null);
+  }
+}
+
+async function loadMessageMedia(msg, containerEl, onLoaded) {
+  if (!msg || !msg.media || !client) return;
+  const key = String(msg.id || "");
+
+  if (mediaCache.has(key)) {
+    const url = mediaCache.get(key);
+    if (url) {
+      const img = document.createElement("img");
+      img.className = "msg-media-img";
+      img.src = url;
+      containerEl.appendChild(img);
+      if (onLoaded) onLoaded();
+    }
+    return;
+  }
+
+  try {
+    const buffer = await client.downloadMedia(msg, {});
+    if (buffer && buffer.length > 0) {
+      const blob = new Blob([buffer], { type: "image/jpeg" });
+      const url = URL.createObjectURL(blob);
+      mediaCache.set(key, url);
+
+      const img = document.createElement("img");
+      img.className = "msg-media-img";
+      img.src = url;
+      img.onload = () => { if (onLoaded) onLoaded(); };
+      containerEl.appendChild(img);
+    }
+  } catch (err) {
+    console.warn("Failed to download media:", err);
+  }
+}
+
 const searchInput = document.getElementById("chat-search");
 const messageForm = document.getElementById("message-form");
 const messageInput = document.getElementById("message-input");
@@ -36,9 +97,10 @@ async function initTelegramChats() {
     await client.connect();
     const me = await client.getMe();
     ChatsUI.renderMe(me);
+    loadAvatar(me, document.getElementById("me-avatar"));
 
     allDialogs = await client.getDialogs({ limit: 40 });
-    ChatsUI.renderChatList(allDialogs, null, selectDialog);
+    ChatsUI.renderChatList(allDialogs, null, selectDialog, loadAvatar);
 
     // Подписка на новые сообщения в реальном времени
     if (tg.events && tg.events.NewMessage) {
@@ -47,7 +109,7 @@ async function initTelegramChats() {
         if (!msg) return;
 
         if (activeDialog && String(msg.chatId) === String(activeDialog.id)) {
-          ChatsUI.appendMessage(msg, true);
+          ChatsUI.appendMessage(msg, true, loadMessageMedia);
         }
         refreshDialogsList();
       }, new tg.events.NewMessage({}));
