@@ -130,7 +130,7 @@ async function refreshDialogsList() {
     const filtered = filter
       ? allDialogs.filter((d) => (d.title || "").toLowerCase().includes(filter))
       : allDialogs;
-    ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog);
+    ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog, loadAvatar);
   } catch (e) {
     console.warn("Refresh dialogs error:", e);
   }
@@ -138,15 +138,23 @@ async function refreshDialogsList() {
 
 async function selectDialog(dialog) {
   activeDialog = dialog;
-  ChatsUI.openChatHeader(dialog);
-  ChatsUI.renderChatList(allDialogs, dialog.id, selectDialog);
+  const peerKey = String(dialog.entity ? (dialog.entity.id || dialog.entity.userId || "") : "");
+  const cachedPeerAvatar = avatarCache.get(peerKey) || null;
+  ChatsUI.openChatHeader(dialog, cachedPeerAvatar);
+  if (!cachedPeerAvatar && dialog.entity) {
+    loadAvatar(dialog.entity, document.getElementById("peer-avatar"));
+  }
+  ChatsUI.renderChatList(allDialogs, dialog.id, selectDialog, loadAvatar);
 
   const container = document.getElementById("messages-container");
   container.innerHTML = '<div class="loading-state">Loading messages...</div>';
 
   try {
     const messages = await client.getMessages(dialog.entity, { limit: 40 });
-    ChatsUI.renderMessages(messages);
+    container.innerHTML = "";
+    const ordered = [...messages].reverse();
+    ordered.forEach((msg) => ChatsUI.appendMessage(msg, false, loadMessageMedia));
+    container.scrollTop = container.scrollHeight;
     messageInput.focus();
   } catch (err) {
     console.error("Load messages error:", err);
