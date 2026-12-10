@@ -106,12 +106,16 @@ const ChatsUI = {
     document.getElementById("empty-chat").classList.add("hidden");
     document.getElementById("active-chat").classList.remove("hidden");
 
+    const container = document.getElementById("messages-container");
+    const isChannel = Boolean(dialog.isChannel && !dialog.isGroup);
+    container.classList.toggle("is-channel", isChannel);
+
     document.getElementById("peer-title").textContent = title;
     const headerAvatar = document.getElementById("peer-avatar");
     headerAvatar.textContent = this.getInitials(title);
     if (avatarUrl) this.setAvatarImage(headerAvatar, avatarUrl);
 
-    document.getElementById("peer-subtitle").textContent = dialog.isChannel
+    document.getElementById("peer-subtitle").textContent = isChannel
       ? "Channel"
       : dialog.isGroup
       ? "Group"
