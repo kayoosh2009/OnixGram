@@ -14,14 +14,26 @@ const ChatsUI = {
     return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   },
 
-  renderMe(me) {
+  setAvatarImage(avatarEl, imageUrl) {
+    if (!imageUrl) return;
+    avatarEl.innerHTML = "";
+    const img = document.createElement("img");
+    img.className = "avatar-img";
+    img.src = imageUrl;
+    img.alt = "Avatar";
+    avatarEl.appendChild(img);
+  },
+
+  renderMe(me, avatarUrl = null) {
     const fullName = [me.firstName, me.lastName].filter(Boolean).join(" ") || "Telegram User";
     document.getElementById("me-name").textContent = fullName;
     document.getElementById("me-username").textContent = me.username ? "@" + me.username : "Online";
-    document.getElementById("me-avatar").textContent = this.getInitials(fullName);
+    const avatarEl = document.getElementById("me-avatar");
+    avatarEl.textContent = this.getInitials(fullName);
+    if (avatarUrl) this.setAvatarImage(avatarEl, avatarUrl);
   },
 
-  renderChatList(dialogs, activeId, onSelect) {
+  renderChatList(dialogs, activeId, onSelect, onAvatarNeeded) {
     const listEl = document.getElementById("chat-list");
     listEl.innerHTML = "";
 
@@ -80,18 +92,25 @@ const ChatsUI = {
       info.append(top, bottom);
       item.append(avatar, info);
 
+      if (typeof onAvatarNeeded === "function") {
+        onAvatarNeeded(dialog.entity, avatar);
+      }
+
       item.addEventListener("click", () => onSelect(dialog));
       listEl.append(item);
     });
   },
 
-  openChatHeader(dialog) {
+  openChatHeader(dialog, avatarUrl = null) {
     const title = dialog.title || dialog.name || "Chat";
     document.getElementById("empty-chat").classList.add("hidden");
     document.getElementById("active-chat").classList.remove("hidden");
 
     document.getElementById("peer-title").textContent = title;
-    document.getElementById("peer-avatar").textContent = this.getInitials(title);
+    const headerAvatar = document.getElementById("peer-avatar");
+    headerAvatar.textContent = this.getInitials(title);
+    if (avatarUrl) this.setAvatarImage(headerAvatar, avatarUrl);
+
     document.getElementById("peer-subtitle").textContent = dialog.isChannel
       ? "Channel"
       : dialog.isGroup
@@ -109,17 +128,36 @@ const ChatsUI = {
     container.scrollTop = container.scrollHeight;
   },
 
-  appendMessage(msg, scroll = true) {
+  appendMessage(msg, scroll = true, onMediaNeeded = null) {
     const container = document.getElementById("messages-container");
-    const text = msg.message || (msg.media ? "[Media attachment]" : "");
-    if (!text) return;
+    const text = msg.message || "";
+    const hasMedia = Boolean(msg.media);
+
+    if (!text && !hasMedia) return;
 
     const row = document.createElement("div");
     row.className = "msg-row " + (msg.out ? "out" : "in");
 
     const bubble = document.createElement("div");
     bubble.className = "msg-bubble";
-    bubble.textContent = text;
+
+    if (hasMedia) {
+      const mediaWrap = document.createElement("div");
+      mediaWrap.className = "msg-media-wrap";
+      bubble.append(mediaWrap);
+
+      if (typeof onMediaNeeded === "function") {
+        onMediaNeeded(msg, mediaWrap, () => {
+          if (scroll) container.scrollTop = container.scrollHeight;
+        });
+      }
+    }
+
+    if (text) {
+      const textSpan = document.createElement("div");
+      textSpan.textContent = text;
+      bubble.append(textSpan);
+    }
 
     const time = document.createElement("span");
     time.className = "msg-time";
