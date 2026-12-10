@@ -134,9 +134,10 @@ const ChatsUI = {
 
   appendMessage(msg, scroll = true, onMediaNeeded = null) {
     const container = document.getElementById("messages-container");
-    const text = msg.message || "";
+    const text = (msg.message || "").trim();
     const hasMedia = Boolean(msg.media);
 
+    // Не рендерим пустые сообщения
     if (!text && !hasMedia) return;
 
     const row = document.createElement("div");
@@ -153,6 +154,10 @@ const ChatsUI = {
       if (typeof onMediaNeeded === "function") {
         onMediaNeeded(msg, mediaWrap, () => {
           if (scroll) container.scrollTop = container.scrollHeight;
+        }, () => {
+          // Если медиа не загрузилось и текста нет — убираем строку
+          mediaWrap.remove();
+          if (!text) row.remove();
         });
       }
     }

@@ -43,8 +43,11 @@ async function loadAvatar(entity, targetEl) {
   }
 }
 
-async function loadMessageMedia(msg, containerEl, onLoaded) {
-  if (!msg || !msg.media || !client) return;
+async function loadMessageMedia(msg, containerEl, onLoaded, onError) {
+  if (!msg || !msg.media || !client) {
+    if (onError) onError();
+    return;
+  }
   const key = String(msg.id || "");
 
   if (mediaCache.has(key)) {
@@ -55,7 +58,9 @@ async function loadMessageMedia(msg, containerEl, onLoaded) {
       img.src = url;
       containerEl.appendChild(img);
       if (onLoaded) onLoaded();
+      return;
     }
+    if (onError) onError();
     return;
   }
 
@@ -70,10 +75,13 @@ async function loadMessageMedia(msg, containerEl, onLoaded) {
       img.className = "msg-media-img";
       img.src = url;
       img.onload = () => { if (onLoaded) onLoaded(); };
+      img.onerror = () => { if (onError) onError(); };
       containerEl.appendChild(img);
+    } else {
+      if (onError) onError();
     }
-  } catch (err) {
-    console.warn("Failed to download media:", err);
+  } catch {
+    if (onError) onError();
   }
 }
 
