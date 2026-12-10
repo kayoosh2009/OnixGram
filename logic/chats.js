@@ -15,9 +15,70 @@ if (!savedSession) {
 let client = null;
 let allDialogs = [];
 let activeDialog = null;
+let currentLastMsgId = 0;
+let liveSyncTimer = null;
 
 const avatarCache = new Map();
 const mediaCache = new Map();
+
+// Чистый ID без префиксов -100 и минусов
+function normalizeId(id) {
+  if (!id) return "";
+  return String(id).replace(/^-100/, "").replace(/^-/, "");
+}
+
+function matchesPeer(a, b) {
+  if (!a || !b) return false;
+  const idA = normalizeId(typeof a === "object" ? (a.id || a.chatId || a.userId || a.channelId) : a);
+  const idB = normalizeId(typeof b === "object" ? (b.id || b.chatId || b.userId || b.channelId) : b);
+  return idA === idB;
+}
+
+function saveLocalCache(meData, dialogsData) {
+  try {
+    if (meData) {
+      localStorage.setItem("onix_me", JSON.stringify({
+        firstName: meData.firstName,
+        lastName: meData.lastName,
+        username: meData.username
+      }));
+    }
+    if (dialogsData && dialogsData.length > 0) {
+      const serialized = dialogsData.slice(0, 35).map((d) => ({
+        id: String(d.id),
+        title: d.title || d.name || "",
+        name: d.name || "",
+        unreadCount: d.unreadCount || 0,
+        isChannel: Boolean(d.isChannel),
+        isGroup: Boolean(d.isGroup),
+        message: d.message ? {
+          message: d.message.message || "",
+          date: d.message.date,
+          media: Boolean(d.message.media)
+        } : null
+      }));
+      localStorage.setItem("onix_dialogs", JSON.stringify(serialized));
+    }
+  } catch (e) {
+    console.warn("Cache write warning:", e);
+  }
+}
+
+function restoreLocalCache() {
+  try {
+    const rawMe = localStorage.getItem("onix_me");
+    if (rawMe) ChatsUI.renderMe(JSON.parse(rawMe));
+
+    const rawDialogs = localStorage.getItem("onix_dialogs");
+    if (rawDialogs) {
+      const cached = JSON.parse(rawDialogs);
+      allDialogs = cached;
+      ChatsUI.renderChatList(cached, null, selectDialog, loadAvatar);
+    }
+  } catch (e) {
+    console.warn("Cache read warning:", e);
+  }
+}
 
 async function loadAvatar(entity, targetEl) {
   if (!entity || !client) return;
@@ -128,6 +189,9 @@ async function initTelegramChats() {
     return;
   }
 
+  // Мгновенная отрисовка сохраненных чатов до подключения сети
+  restoreLocalCache();
+
   client = new TelegramClient(new StringSession(savedSession), API_ID, API_HASH, {
     connectionRetries: 5,
     useWSS: true,
@@ -141,18 +205,28 @@ async function initTelegramChats() {
 
     allDialogs = await client.getDialogs({ limit: 40 });
     ChatsUI.renderChatList(allDialogs, null, selectDialog, loadAvatar);
+    saveLocalCache(me, allDialogs);
 
-    // Подписка на новые сообщения в реальном времени
+    // Подписка на новые сообщения в реальном времени с точным сопоставлением ID
     if (tg.events && tg.events.NewMessage) {
       client.addEventHandler((event) => {
         const msg = event.message;
         if (!msg) return;
 
-        if (activeDialog && String(msg.chatId) === String(activeDialog.id)) {
-          ChatsUI.appendMessage(msg, true, loadMessageMedia);
+        if (activeDialog && matchesPeer(msg.peerId || msg.chatId, activeDialog.id || activeDialog.entity)) {
+          const numId = Number(msg.id) || 0;
+          if (numId > currentLastMsgId) {
+            currentLastMsgId = numId;
+            ChatsUI.appendMessage(msg, true, loadMessageMedia);
+          }
         }
         refreshDialogsList();
       }, new tg.events.NewMessage({}));
+    }
+
+    // Фоновый Live-Sync для мгновенной подгрузки
+    if (!liveSyncTimer) {
+      liveSyncTimer = setInterval(syncActiveChatMessages, 2200);
     }
   } catch (err) {
     console.error("Chats init error:", err);
@@ -163,12 +237,30 @@ async function initTelegramChats() {
   }
 }
 
+// Фоновая подгрузка свежих сообщений на лету
+async function syncActiveChatMessages() {
+  if (!activeDialog || !client || !client.connected || !activeDialog.entity) return;
+  try {
+    const latest = await client.getMessages(activeDialog.entity, { limit: 6 });
+    if (!latest || latest.length === 0) return;
+
+    const newMsgs = latest.filter((m) => (Number(m.id) || 0) > currentLastMsgId);
+    if (newMsgs.length > 0) {
+      newMsgs.reverse().forEach((msg) => {
+        currentLastMsgId = Math.max(currentLastMsgId, Number(msg.id) || 0);
+        ChatsUI.appendMessage(msg, true, loadMessageMedia);
+      });
+    }
+  } catch {}
+}
+
 async function refreshDialogsList() {
   try {
     allDialogs = await client.getDialogs({ limit: 40 });
+    saveLocalCache(null, allDialogs);
     const filter = searchInput.value.trim().toLowerCase();
     const filtered = filter
-      ? allDialogs.filter((d) => (d.title || "").toLowerCase().includes(filter))
+      ? allDialogs.filter((d) => (d.title || d.name || "").toLowerCase().includes(filter))
       : allDialogs;
     ChatsUI.renderChatList(filtered, activeDialog ? activeDialog.id : null, selectDialog, loadAvatar);
   } catch (e) {
@@ -178,6 +270,7 @@ async function refreshDialogsList() {
 
 async function selectDialog(dialog) {
   activeDialog = dialog;
+  currentLastMsgId = 0;
   const peerKey = String(dialog.entity ? (dialog.entity.id || dialog.entity.userId || "") : "");
   const cachedPeerAvatar = avatarCache.get(peerKey) || null;
   ChatsUI.openChatHeader(dialog, cachedPeerAvatar);
@@ -193,7 +286,10 @@ async function selectDialog(dialog) {
     const messages = await client.getMessages(dialog.entity, { limit: 40 });
     container.innerHTML = "";
     const ordered = [...messages].reverse();
-    ordered.forEach((msg) => ChatsUI.appendMessage(msg, false, loadMessageMedia));
+    ordered.forEach((msg) => {
+      currentLastMsgId = Math.max(currentLastMsgId, Number(msg.id) || 0);
+      ChatsUI.appendMessage(msg, false, loadMessageMedia);
+    });
     container.scrollTop = container.scrollHeight;
     messageInput.focus();
   } catch (err) {
