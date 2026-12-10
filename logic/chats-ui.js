@@ -190,7 +190,7 @@ const ChatsUI = {
       bubble.append(textSpan);
     }
 
-    // Рендер реакций под сообщением
+      // Рендер реакций под сообщением
     if (msg.reactions && msg.reactions.results && msg.reactions.results.length > 0) {
       const reactionsWrap = document.createElement("div");
       reactionsWrap.className = "msg-reactions-wrap";
@@ -219,27 +219,11 @@ const ChatsUI = {
       }
     }
 
-    // Время и статус прочтения прямо внутри облачка
-    const meta = document.createElement("div");
-    meta.className = "msg-bubble-meta";
+    const time = document.createElement("span");
+    time.className = "msg-time";
+    time.textContent = this.formatTime(msg.date);
 
-    const timeSpan = document.createElement("span");
-    timeSpan.className = "msg-bubble-time";
-    timeSpan.textContent = this.formatTime(msg.date);
-    meta.append(timeSpan);
-
-    if (msg.out) {
-      const statusIcon = document.createElement("img");
-      statusIcon.className = "msg-status-icon";
-      const isRead = typeof msg.isRead === "boolean" ? msg.isRead : Boolean(msg.read);
-      statusIcon.src = isRead ? "../assets/icons/view-on.png" : "../assets/icons/view-off.png";
-      statusIcon.alt = isRead ? "Read" : "Sent";
-      statusIcon.onerror = () => { statusIcon.style.display = "none"; };
-      meta.append(statusIcon);
-    }
-
-    bubble.append(meta);
-    row.append(bubble);
+    row.append(bubble, time);
     container.append(row);
 
     if (scroll) {

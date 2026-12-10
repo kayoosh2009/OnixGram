@@ -495,16 +495,31 @@ body {
   box-shadow: 0 4px 16px rgba(119, 70, 198, 0.35);
 }
 
-/* Время и статус в правом нижнем углу пузыря */
+/* Нижняя строка сообщения: реакции и время на одной высоте */
+.msg-bubble-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  width: 100%;
+}
+
+.msg-reactions-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
 .msg-bubble-meta {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 5px;
-  margin-top: 3px;
   margin-left: auto;
-  align-self: flex-end;
+  align-self: center;
   user-select: none;
+  white-space: nowrap;
 }
 
 .msg-bubble-time {
@@ -522,15 +537,6 @@ body {
   height: 14px;
   object-fit: contain;
   display: inline-block;
-}
-
-/* Капсулы реакций под сообщениями */
-.msg-reactions-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 6px;
-  align-items: center;
 }
 
 .msg-reaction-pill {
