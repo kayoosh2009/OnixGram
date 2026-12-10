@@ -444,13 +444,20 @@ body {
   padding: 16px 25%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
 .msg-row {
   display: flex;
   flex-direction: column;
   max-width: 85%;
+  margin-top: 10px;
+}
+
+/* Сообщения одного автора подряд идут вплотную */
+.msg-row.out + .msg-row.out,
+.msg-row.in + .msg-row.in {
+  margin-top: 2px;
 }
 
 .msg-row.in {
@@ -462,12 +469,14 @@ body {
 }
 
 .msg-bubble {
-  padding: 9px 14px;
+  padding: 8px 12px 6px 12px;
   border-radius: 14px;
   font-size: 14px;
   line-height: 1.4;
   word-wrap: break-word;
   white-space: pre-wrap;
+  display: flex;
+  flex-direction: column;
 }
 
 .msg-row.in .msg-bubble {
@@ -486,11 +495,33 @@ body {
   box-shadow: 0 4px 16px rgba(119, 70, 198, 0.35);
 }
 
-.msg-time {
+/* Время и статус в правом нижнем углу пузыря */
+.msg-bubble-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-top: 3px;
+  margin-left: auto;
+  align-self: flex-end;
+  user-select: none;
+}
+
+.msg-bubble-time {
   font-size: 11px;
   color: var(--text-muted);
-  align-self: flex-end;
-  margin-top: 3px;
+  opacity: 0.85;
+}
+
+.msg-row.out .msg-bubble-time {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.msg-status-icon {
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  display: inline-block;
 }
 
 /* Капсулы реакций под сообщениями */
