@@ -181,8 +181,39 @@ body {
   align-items: center;
   justify-content: center;
   text-transform: uppercase;
+  overflow: hidden;
+  border: 1px solid var(--chat-frame);
+  box-shadow: 0 0 10px rgba(119, 70, 198, 0.2);
 }
 
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.msg-media-wrap {
+  margin-bottom: 6px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(119, 70, 198, 0.3);
+}
+
+.msg-media-img {
+  max-width: 100%;
+  max-height: 320px;
+  display: block;
+  object-fit: cover;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.msg-media-img:hover {
+  transform: scale(1.015);
+  filter: brightness(1.05);
+}
 .avatar-me {
   width: 38px;
   height: 38px;
