@@ -256,12 +256,15 @@ body {
   margin-bottom: 6px;
   border-radius: 10px;
   overflow: hidden;
-  border: 1px solid rgba(119, 70, 198, 0.3);
+}
+
+.msg-media-wrap:empty {
+  display: none;
 }
 
 .msg-media-img {
   max-width: 100%;
-  max-height: 320px;
+  max-height: 480px;
   display: block;
   object-fit: cover;
   border-radius: 10px;
@@ -388,15 +391,19 @@ body {
 }
 
 .chat-header {
-  padding: 10px 20px;
-  background: var(--bg-sidebar);
-  border-bottom: 1.5px solid var(--chat-frame);
+  padding: 12px 25% 0 25%;
+  background: transparent;
+  border-bottom: none;
 }
 
 .chat-peer {
   display: flex;
   align-items: center;
   gap: 12px;
+  width: 100%;
+  padding-bottom: 12px;
+  border-bottom: 1.5px solid var(--chat-frame);
+  box-shadow: 0 1px 12px rgba(119, 70, 198, 0.2);
 }
 
 .peer-meta h2 {
@@ -467,27 +474,38 @@ body {
 .message-composer {
   display: flex;
   gap: 10px;
-  padding: 12px 25%;
-  background: var(--bg-sidebar);
-  border-top: 1.5px solid var(--chat-frame);
+  padding: 10px 25% 16px 25%;
+  background: transparent;
+  border-top: none;
+}
+
+/* Скрываем пустые пузыри без контента */
+.msg-bubble:empty {
+  display: none !important;
 }
 
 /* Адаптивность для небольших экранов */
 @media (max-width: 1200px) {
+  .chat-header {
+    padding: 12px 14% 0 14%;
+  }
   .messages-container {
     padding: 16px 14%;
   }
   .message-composer {
-    padding: 12px 14%;
+    padding: 10px 14% 16px 14%;
   }
 }
 
 @media (max-width: 768px) {
+  .chat-header {
+    padding: 10px 14px 0 14px;
+  }
   .messages-container {
     padding: 16px 14px;
   }
   .message-composer {
-    padding: 12px 14px;
+    padding: 10px 14px 16px 14px;
   }
 }
 
