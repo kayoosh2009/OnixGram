@@ -219,11 +219,27 @@ const ChatsUI = {
       }
     }
 
-    const time = document.createElement("span");
-    time.className = "msg-time";
-    time.textContent = this.formatTime(msg.date);
+    // Время и статус прочтения прямо внутри облачка
+    const meta = document.createElement("div");
+    meta.className = "msg-bubble-meta";
 
-    row.append(bubble, time);
+    const timeSpan = document.createElement("span");
+    timeSpan.className = "msg-bubble-time";
+    timeSpan.textContent = this.formatTime(msg.date);
+    meta.append(timeSpan);
+
+    if (msg.out) {
+      const statusIcon = document.createElement("img");
+      statusIcon.className = "msg-status-icon";
+      const isRead = typeof msg.isRead === "boolean" ? msg.isRead : Boolean(msg.read);
+      statusIcon.src = isRead ? "../assets/icons/view-on.png" : "../assets/icons/view-off.png";
+      statusIcon.alt = isRead ? "Read" : "Sent";
+      statusIcon.onerror = () => { statusIcon.style.display = "none"; };
+      meta.append(statusIcon);
+    }
+
+    bubble.append(meta);
+    row.append(bubble);
     container.append(row);
 
     if (scroll) {

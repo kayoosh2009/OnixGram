@@ -288,6 +288,9 @@ async function selectDialog(dialog) {
     const ordered = [...messages].reverse();
     ordered.forEach((msg) => {
       currentLastMsgId = Math.max(currentLastMsgId, Number(msg.id) || 0);
+      if (msg.out && dialog.readOutboxMaxId !== undefined) {
+        msg.isRead = Number(msg.id) <= Number(dialog.readOutboxMaxId);
+      }
       ChatsUI.appendMessage(msg, false, loadMessageMedia);
     });
     container.scrollTop = container.scrollHeight;
